@@ -18,7 +18,7 @@ montage_spec <- function(montage) {
     layout = setup$layout, gap = setup$gap, size = setup$size,
     colors = list(), exposure = default_exposure(), merges = list(), merge_style = list(),
     overlays = list(),
-    crop = NULL, zooms = list(), arrows = list(), channel_labels = character(), view_labels = character(), scale_bar = NULL, legend = NULL, preview_positions = NULL,
+    crop = NULL, zooms = list(), arrows = list(), blur = NULL, channel_labels = character(), view_labels = character(), scale_bar = NULL, legend = NULL, preview_positions = NULL,
     headers = list(x = TRUE, y = TRUE, size = 7, color = "black")
   )
   for (step in montage$steps) {
@@ -42,6 +42,8 @@ montage_spec <- function(montage) {
       spec$crop <- p
     } else if (step$type == "add_zoom") {
       spec$zooms <- c(spec$zooms, list(p))
+    } else if (step$type == "add_blur") {
+      spec$blur <- p
     } else if (step$type == "rename_channels") {
       spec$channel_labels[names(p)] <- unlist(p)
     } else if (step$type == "rename_views") {

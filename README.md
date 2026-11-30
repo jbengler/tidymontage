@@ -570,6 +570,25 @@ cells |>
 
 <img src="man/figures/README-rotated.png" alt="" width="547" />
 
+### Smoothing zooms
+
+Strongly enlarged zooms show pixel noise. `add_blur()` smooths the
+chosen views or channels with a Gaussian filter, like *Gaussian Blur* in
+Fiji, and treats every condition alike. Display ranges still come from
+the raw images. A blur changes pixel values, so report it in the
+methods; it is part of the printed recipe:
+
+``` r
+cells |>
+  tidymontage(x = view, y = mutant, channel = "merge") |>
+  add_merge(Cy3, "Alexa Fluor 488", DAPI) |>
+  add_crop(width = 60, center = crops) |>
+  add_zoom(width = 15, center = zooms) |>
+  add_blur(sigma = 0.05, view = "zoom")
+```
+
+<img src="man/figures/README-blur.png" alt="" width="547" />
+
 ### Arrowheads
 
 `add_arrows()` points at locations with arrowheads. An arrowhead belongs

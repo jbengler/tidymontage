@@ -1,5 +1,10 @@
 # tidymontage (development version)
 
+* New `add_blur()` smooths chosen views or channels with a Gaussian
+  filter, for example strongly enlarged zooms. It treats all conditions
+  alike, keeps display ranges from the raw images, and is part of the
+  printed recipe.
+
 * New `rename_channels()` and `rename_views()` change the names shown in the
   figure (headers, side panel labels, legend, previews), for example
   fluorophores to the stained proteins. Steps keep using the original names.

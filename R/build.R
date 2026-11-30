@@ -21,12 +21,17 @@ montage_build <- function(montage, dpi = 150, call = rlang::caller_env()) {
   sources$display_min <- ranges$lo
   sources$display_max <- ranges$hi
 
+  check_blur(spec$blur, unique(c(as.character(images$channel), names(spec$merges))), names(views), call)
   rasters <- lapply(seq_len(nrow(panels)), function(i) {
     target_px <- (panels$xmax[i] - panels$xmin[i]) / 25.4 * dpi
     src <- panels$.sources[[i]]
     values <- lapply(src, function(s) {
       k <- match(s, used)
-      m <- panel_pixels(pixels[[k]], panels, i)
+      node <- vctrs::vec_data(images$img[s])[[1]]$node
+      sigma <- blur_sigma_px(
+        spec$blur, panels$view[i], panels$channel[i], as.character(images$channel[s]), node, call
+      )
+      m <- if (sigma > 0) blurred_panel_pixels(pixels[[k]], panels, i, sigma) else panel_pixels(pixels[[k]], panels, i)
       f <- max(1L, floor(ncol(m) / target_px))
       scale_intensity(bin_mean(m, f), sources$display_min[k], sources$display_max[k])
     })
