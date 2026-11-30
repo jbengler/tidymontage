@@ -2,6 +2,18 @@
 
 ## tidymontage (development version)
 
+- New
+  [`rename_channels()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)
+  and
+  [`rename_views()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)
+  change the names shown in the figure (headers, side panel labels,
+  legend, previews), for example fluorophores to the stained proteins.
+  Steps keep using the original names.
+
+- Channel names can be given as strings in every verb, as well as bare
+  or in backticks: `add_merge("Cy3", "Alexa Fluor 488")`,
+  `panel(channel = "merge")`, `adjust_layout(channel = DAPI)`.
+
 - Grid rows and columns can differ in shape: panels in a row share a
   height and panels in a column a width, instead of all panels sharing
   one shape. For example, a row of square crops can sit above a row of

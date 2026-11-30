@@ -65,202 +65,109 @@
     
     
 <p>tidymontage reads <strong>TIFF</strong> and <strong>OME-TIFF</strong>
-files. Microscopes usually save their own formats, such as CZI (Zeiss),
-ND2 (Nikon), LIF (Leica) or OIR (Olympus). This article shows how to
-convert them to OME-TIFF, the format tidymontage reads best: channel
-names, colours, pixel size and z-steps are kept in its metadata.</p>
-<div class="section level2">
-<h2 id="single-files-zen-or-fiji">Single files: ZEN or Fiji<a class="anchor" aria-label="anchor" href="#single-files-zen-or-fiji"></a>
-</h2>
-<p>For a few files, export them from the microscope software or
-Fiji:</p>
-<ul>
-<li>
-<strong>ZEN</strong> (including the free ZEN lite): use its OME-TIFF
-export (in recent versions an <em>OME TIFF-Export</em> method under
-<em>Processing</em>; menus differ between ZEN versions).</li>
-<li>
-<strong>Fiji</strong>: open the file with Bio-Formats, then <em>File
-&gt; Save As &gt; OME-TIFF…</em>. Keep the options that write z-slices,
-time points and channels into separate files <strong>unticked</strong>,
-so each image becomes one file.</li>
-</ul>
-<p>Whichever you use, <strong>the file name must end in
+files. Microscopes save their own formats, such as CZI (Zeiss), ND2
+(Nikon), LIF (Leica) or OIR (Olympus). Convert them to OME-TIFF, the
+format tidymontage reads best: channel names, colours, pixel size and
+z-steps are kept in its metadata.</p>
+<p>The easiest tool is <a href="https://imagej.net/software/fiji/downloads" class="external-link">Fiji</a>, which you
+may have already. It reads microscope files with Bio-Formats, which
+comes with Fiji, so there is nothing else to install. Convert a few
+files by hand, or a whole folder with a macro.</p>
+<p>One rule applies to every method: <strong>the file name must end in
 <code>.ome.tif</code></strong>. With only <code>.tif</code>, Bio-Formats
-writes a plain TIFF without the OME metadata, even from the OME-TIFF
-dialog.</p>
-</div>
+writes a plain TIFF without the OME metadata.</p>
 <div class="section level2">
-<h2 id="many-files-bfconvert">Many files: bfconvert<a class="anchor" aria-label="anchor" href="#many-files-bfconvert"></a>
+<h2 id="file-by-file-in-fiji">File by file in Fiji<a class="anchor" aria-label="anchor" href="#file-by-file-in-fiji"></a>
 </h2>
-<p>For whole folders, use <code>bfconvert</code>, the command line tool
-of <a href="https://www.openmicroscopy.org/bio-formats/" class="external-link">Bio-Formats</a>
-(the library Fiji uses to read microscope files). It reads about 150
-formats and needs Java. There are several ways to get it; pick the first
-one that fits your computer.</p>
 <div class="section level3">
-<h3 id="option-1-pixi-with-java-included-recommended">Option 1: pixi, with Java included (recommended)<a class="anchor" aria-label="anchor" href="#option-1-pixi-with-java-included-recommended"></a>
+<h3 id="open-the-file">1. Open the file<a class="anchor" aria-label="anchor" href="#open-the-file"></a>
 </h3>
-<p><a href="https://pixi.sh" class="external-link">pixi</a> installs command line tools into
-your user folder, without admin rights, on macOS, Linux and Windows. The
-Bio-Formats tools from <a href="https://bioconda.github.io/recipes/bftools/README.html" class="external-link">Bioconda</a>
-bring their own Java, so there is nothing else to install.</p>
-<ol style="list-style-type: decimal">
-<li>
-<p>Install pixi, following the instructions on <a href="https://pixi.sh" class="external-link uri">https://pixi.sh</a>. On macOS and
-Linux this is a single command in the terminal:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSL</span> https://pixi.sh/install.sh <span class="kw">|</span> <span class="fu">sh</span></span></code></pre></div>
-<p>On Windows, run in PowerShell:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>powershell <span class="op">-</span>ExecutionPolicy ByPass <span class="op">-</span>c <span class="st">"irm -useb https://pixi.sh/install.ps1 | iex"</span></span></code></pre></div>
-</li>
-<li>
-<p>Open a new terminal and install the Bio-Formats tools:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">pixi</span> global install <span class="at">--channel</span> conda-forge <span class="at">--channel</span> bioconda bftools</span></code></pre></div>
-</li>
-</ol>
-<p><code>bfconvert</code> and <code>showinf</code> are now available in
-every terminal. If you already use conda or micromamba, the same package
-works there:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="ex">micromamba</span> create <span class="at">-n</span> bftools <span class="at">-c</span> conda-forge <span class="at">-c</span> bioconda bftools</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="ex">micromamba</span> run <span class="at">-n</span> bftools bfconvert ...</span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="option-2-bio-formats-with-your-own-java">Option 2: Bio-Formats with your own Java<a class="anchor" aria-label="anchor" href="#option-2-bio-formats-with-your-own-java"></a>
-</h3>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Java</strong>: Bio-Formats needs Java 11 or newer. If
-<code>java -version</code> doesn’t work in a terminal, install it,
-e.g. from <a href="https://adoptium.net" class="external-link uri">https://adoptium.net</a>.</li>
-<li>
-<strong>Bio-Formats command line tools</strong>: download
-<code>bftools.zip</code> from the <a href="https://www.openmicroscopy.org/bio-formats/downloads/" class="external-link">Bio-Formats
-downloads</a> and unzip it, e.g. to your home folder. The folder
-contains <code>bfconvert</code> and <code>showinf</code> (on Windows
-<code>bfconvert.bat</code> and <code>showinf.bat</code>). Add it to your
-<code>PATH</code>, or call the tools with their full path.</li>
-</ol>
-<p>This route gives you the newest Bio-Formats version; the packages of
-option 1 can lag behind a little.</p>
-</div>
-<div class="section level3">
-<h3 id="option-3-containers-docker-podman-apptainer">Option 3: containers (Docker, Podman, Apptainer)<a class="anchor" aria-label="anchor" href="#option-3-containers-docker-podman-apptainer"></a>
-</h3>
-<p>If you already work with containers, run <code>bfconvert</code> from
-the <a href="https://biocontainers.pro" class="external-link">BioContainers</a> image, which
-is built from the same Bioconda package. Pick a version tag from <a href="https://quay.io/repository/biocontainers/bftools?tab=tags" class="external-link uri">https://quay.io/repository/biocontainers/bftools?tab=tags</a>
-(the images have no <code>latest</code> tag) and mount the folder with
-your files:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-v</span> <span class="st">"</span><span class="va">$PWD</span><span class="st">"</span>:/data <span class="at">-w</span> /data quay.io/biocontainers/bftools:<span class="op">&lt;</span>tag<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  bfconvert <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> input.czi output.ome.tif</span></code></pre></div>
-<p>On computing clusters, where Docker is usually not available,
-Apptainer (formerly Singularity) runs the same image:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="ex">apptainer</span> exec docker://quay.io/biocontainers/bftools:<span class="op">&lt;</span>tag<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  bfconvert <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> input.czi output.ome.tif</span></code></pre></div>
-<p>Containers are a good fit for pipelines and clusters. Just for
-converting files on a laptop, Docker is a much bigger installation than
-options 1 and 2. The images are built for Intel processors; on Apple
-silicon Macs they run in emulation and are slower.</p>
-</div>
-<div class="section level3">
-<h3 id="images-on-an-omero-server">Images on an OMERO server<a class="anchor" aria-label="anchor" href="#images-on-an-omero-server"></a>
-</h3>
-<p>If your facility keeps images on an <a href="https://www.openmicroscopy.org/omero/" class="external-link">OMERO</a> server, you may
-not need to convert anything yourself: OMERO can export images as
-OME-TIFF. Ask your facility how this is set up.</p>
-</div>
-<div class="section level3">
-<h3 id="the-recommended-command">The recommended command<a class="anchor" aria-label="anchor" href="#the-recommended-command"></a>
-</h3>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> input.czi output.ome.tif</span></code></pre></div>
+<p>Drag the file onto the Fiji window, or use <em>File &gt; Import &gt;
+Bio-Formats</em>. The <em>Bio-Formats Import Options</em> dialog
+opens:</p>
+<!-- Screenshot: fiji-import-options.png -->
 <ul>
 <li>
-<code>-noflat</code> keeps resolution pyramids of slide scans
-together instead of writing them as extra images.</li>
+<strong>View stack with:</strong> <em>Hyperstack</em>
+</li>
 <li>
-<code>-bigtiff</code> allows files larger than 4 GB, and does no
-harm otherwise.</li>
-<li>
-<code>-compression LZW</code> is lossless. Avoid lossy compression
-for figures.</li>
-<li>
-<code>-no-upgrade</code> skips the online check for updates.</li>
+<strong>Color mode:</strong> <em>Composite</em>, which shows the
+channel colours stored in the file</li>
+<li>Leave the <em>Split channels</em>, <em>Split focal planes</em> and
+<em>Split timepoints</em> options <strong>unticked</strong>.</li>
 </ul>
-<p>Two settings help with some files and computers. Set them once in the
-terminal before converting:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># an English number format: some locales (e.g. German) make Bio-Formats fail</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="bu">export</span> <span class="va">JAVA_TOOL_OPTIONS</span><span class="op">=</span><span class="st">"-Duser.language=en -Duser.country=US"</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co"># more memory for large tile or slide scans</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="bu">export</span> <span class="va">BF_MAX_MEM</span><span class="op">=</span>4g</span></code></pre></div>
-<p>On Windows (PowerShell), use
-<code>$env:JAVA_TOOL_OPTIONS = "..."</code> and
-<code>$env:BF_MAX_MEM = "4g"</code> instead.</p>
+<p>Click <em>OK</em>. If the file holds several scenes (positions or
+wells), Fiji asks which ones to open. Choose one; you’ll save each scene
+as a file of its own.</p>
+<!-- Screenshot: fiji-series-options.png -->
 </div>
 <div class="section level3">
-<h3 id="files-with-several-scenes">Files with several scenes<a class="anchor" aria-label="anchor" href="#files-with-several-scenes"></a>
+<h3 id="check-the-calibration-optional">2. Check the calibration (optional)<a class="anchor" aria-label="anchor" href="#check-the-calibration-optional"></a>
 </h3>
-<p>CZI and LIF files can hold several scenes (positions, wells). Convert
-each scene into a file of its own with <code>-series</code> (counted
-from 0):</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="ex">showinf</span> <span class="at">-nopix</span> <span class="at">-noflat</span> <span class="at">-no-upgrade</span> input.czi <span class="kw">|</span> <span class="fu">grep</span> <span class="st">"Series count"</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="co">#&gt; Series count = 3</span></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> <span class="at">-series</span> 0 input.czi input_s1.ome.tif</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> <span class="at">-series</span> 1 input.czi input_s2.ome.tif</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> <span class="at">-series</span> 2 input.czi input_s3.ome.tif</span></code></pre></div>
-<p>Don’t convert all scenes at once with a file name pattern: that
-writes a <em>multi-file</em> OME-TIFF, whose files refer to each other,
-and <code><a href="../reference/read_images.html">read_images()</a></code> reads single-file OME-TIFFs only.</p>
+<p><em>Image &gt; Properties…</em> shows the pixel size. If it reads
+<em>pixel</em> instead of <em>µm</em>, the file has no calibration, and
+tidymontage can’t draw scale bars for it.</p>
+<!-- Screenshot: fiji-properties.png -->
 </div>
 <div class="section level3">
-<h3 id="a-whole-folder">A whole folder<a class="anchor" aria-label="anchor" href="#a-whole-folder"></a>
+<h3 id="save-as-ome-tiff">3. Save as OME-TIFF<a class="anchor" aria-label="anchor" href="#save-as-ome-tiff"></a>
 </h3>
-<p>This script converts all CZI files of a folder <code>raw_data</code>
-into a folder <code>ome-tiff</code>, one file per scene (macOS and
-Linux):</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="bu">export</span> <span class="va">JAVA_TOOL_OPTIONS</span><span class="op">=</span><span class="st">"-Duser.language=en -Duser.country=US"</span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="bu">export</span> <span class="va">BF_MAX_MEM</span><span class="op">=</span>4g</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ome-tiff</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a></span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="cf">for</span> f <span class="kw">in</span> raw_data/<span class="pp">*</span>.czi<span class="kw">;</span> <span class="cf">do</span></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="va">name</span><span class="op">=</span><span class="va">$(</span><span class="fu">basename</span> <span class="st">"</span><span class="va">$f</span><span class="st">"</span> .czi<span class="va">)</span></span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="va">n</span><span class="op">=</span><span class="va">$(</span><span class="ex">showinf</span> <span class="at">-nopix</span> <span class="at">-noflat</span> <span class="at">-no-upgrade</span> <span class="st">"</span><span class="va">$f</span><span class="st">"</span> <span class="kw">|</span> <span class="fu">sed</span> <span class="at">-n</span> <span class="st">'s/^Series count = //p'</span><span class="va">)</span></span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="cf">if</span> <span class="bu">[</span> <span class="st">"</span><span class="va">$n</span><span class="st">"</span> <span class="ot">=</span> <span class="st">"1"</span> <span class="bu">]</span><span class="kw">;</span> <span class="cf">then</span></span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>    <span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> <span class="st">"</span><span class="va">$f</span><span class="st">"</span> <span class="st">"ome-tiff/</span><span class="va">$name</span><span class="st">.ome.tif"</span></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="cf">else</span></span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="va">$(</span><span class="fu">seq</span> 0 <span class="va">$((n</span> <span class="op">-</span> <span class="dv">1</span><span class="va">)))</span><span class="kw">;</span> <span class="cf">do</span></span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>      <span class="ex">bfconvert</span> <span class="at">-noflat</span> <span class="at">-bigtiff</span> <span class="at">-compression</span> LZW <span class="at">-no-upgrade</span> <span class="at">-series</span> <span class="st">"</span><span class="va">$i</span><span class="st">"</span> <span class="st">"</span><span class="va">$f</span><span class="st">"</span> <span class="st">"ome-tiff/</span><span class="va">${name}</span><span class="st">_s</span><span class="va">$((i</span> <span class="op">+</span> <span class="dv">1</span><span class="va">))</span><span class="st">.ome.tif"</span></span>
-<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>    <span class="cf">done</span></span>
-<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>  <span class="cf">fi</span></span>
-<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="cf">done</span></span></code></pre></div>
-<p>On Windows (PowerShell), for files with one scene each:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="va">$env</span><span class="op">:</span><span class="va">JAVA_TOOL_OPTIONS</span> <span class="op">=</span> <span class="st">"-Duser.language=en -Duser.country=US"</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="va">$env</span><span class="op">:</span><span class="va">BF_MAX_MEM</span> <span class="op">=</span> <span class="st">"4g"</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">New-Item</span> <span class="op">-</span>ItemType Directory <span class="op">-</span>Force ome-tiff <span class="op">|</span> <span class="fu">Out-Null</span></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="fu">Get-ChildItem</span> raw_data <span class="op">-</span>Filter <span class="op">*.</span><span class="fu">czi</span> <span class="op">|</span> <span class="fu">ForEach-Object</span> <span class="op">{</span></span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  bfconvert<span class="op">.</span><span class="fu">bat</span> <span class="op">-</span>noflat <span class="op">-</span>bigtiff <span class="op">-</span>compression LZW <span class="op">-</span>no-upgrade <span class="va">$_</span><span class="op">.</span><span class="fu">FullName</span> <span class="st">"ome-tiff\</span><span class="op">$(</span><span class="va">$_</span><span class="op">.</span><span class="fu">BaseName</span><span class="op">)</span><span class="st">.ome.tif"</span></span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Choose <em>Plugins &gt; Bio-Formats &gt; Bio-Formats Exporter</em>
+(or type “Bio-Formats Exporter” into Fiji’s search bar). Give the file a
+name that <strong>ends in <code>.ome.tif</code></strong> and click
+<em>Save</em>.</p>
+<!-- Screenshot: fiji-exporter-save.png -->
+<p>In the options that follow:</p>
+<ul>
+<li>Leave <em>Write each Z section</em>, <em>Write each timepoint</em>
+and <em>Write each channel to a separate file</em>
+<strong>unticked</strong>, so the image becomes one file.</li>
+<li>
+<strong>Compression:</strong> <em>LZW</em> (lossless, smaller files)
+or <em>Uncompressed</em>. Avoid the JPEG options, which change pixel
+values.</li>
+</ul>
+<!-- Screenshot: fiji-exporter-options.png --><p>Repeat for each file, and for each scene of files with several
+scenes.</p>
 </div>
-<div class="section level3">
-<h3 id="from-r">From R<a class="anchor" aria-label="anchor" href="#from-r"></a>
-</h3>
-<p>To keep the conversion in the same script as the figure, call
-<code>bfconvert</code> from R. Files that were converted before are
-skipped:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">bfconvert</span> <span class="op">&lt;-</span> <span class="st">"bfconvert"</span> <span class="co"># or the full path, e.g. "~/bftools/bfconvert"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>JAVA_TOOL_OPTIONS <span class="op">=</span> <span class="st">"-Duser.language=en -Duser.country=US"</span>, BF_MAX_MEM <span class="op">=</span> <span class="st">"4g"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"raw_data"</span>, pattern <span class="op">=</span> <span class="st">"\\.czi$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"ome-tiff"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">f</span> <span class="kw">in</span> <span class="va">files</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"ome-tiff"</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"\\.czi$"</span>, <span class="st">".ome.tif"</span>, <span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span> <span class="kw">next</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/system2.html" class="external-link">system2</a></span><span class="op">(</span><span class="va">bfconvert</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"-noflat"</span>, <span class="st">"-bigtiff"</span>, <span class="st">"-compression"</span>, <span class="st">"LZW"</span>, <span class="st">"-no-upgrade"</span>, <span class="fu"><a href="https://rdrr.io/r/base/shQuote.html" class="external-link">shQuote</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/shQuote.html" class="external-link">shQuote</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
 </div>
+<div class="section level2">
+<h2 id="a-whole-folder-fiji-macro">A whole folder: Fiji macro<a class="anchor" aria-label="anchor" href="#a-whole-folder-fiji-macro"></a>
+</h2>
+<p>The macro <a href="https://github.com/jbengler/tidymontage/blob/master/inst/fiji/convert_to_ome_tiff.ijm" class="external-link"><code>convert_to_ome_tiff.ijm</code></a>
+does the same for all microscope files in a folder, including its
+subfolders:</p>
+<ol style="list-style-type: decimal">
+<li>Download it: open the <a href="https://raw.githubusercontent.com/jbengler/tidymontage/master/inst/fiji/convert_to_ome_tiff.ijm" class="external-link">raw
+file</a> and save it with your browser (<em>File &gt; Save Page
+As…</em>). If you have tidymontage installed, it is also on your
+computer:
+<code>system.file("fiji", "convert_to_ome_tiff.ijm", package = "tidymontage")</code>.</li>
+<li>In Fiji, open it with <em>File &gt; Open…</em>. It opens in the
+script editor.</li>
+<li>Click <em>Run</em>, then choose the folder with your microscope
+files and an empty folder for the OME-TIFF files.</li>
+</ol>
+<!-- Screenshot: fiji-macro-run.png --><p>The macro</p>
+<ul>
+<li>writes one <code>.ome.tif</code> per file, or one per scene
+(<code>name_s1.ome.tif</code>, <code>name_s2.ome.tif</code>, …) for
+files with several scenes;</li>
+<li>keeps the subfolder structure of the input folder;</li>
+<li>skips files that were converted before, so you can run it again
+after adding new files;</li>
+<li>converts CZI, ND2, LIF, OIR, OIB, OIF, VSI, LSM, IMS, LEI, ZVI and
+DV files. For other formats, add their extension to the list at the top
+of the macro.</li>
+</ul>
+<p>Slide scanner files (whole slides with resolution pyramids) don’t fit
+this approach; use the command line tool below.</p>
+</div>
+<div class="section level2">
+<h2 id="command-line-bfconvert">Command line: bfconvert<a class="anchor" aria-label="anchor" href="#command-line-bfconvert"></a>
+</h2>
+<p>For pipelines, computing clusters or very large files, Bio-Formats
+also has a command line tool, <a href="https://bio-formats.readthedocs.io/en/stable/users/comlinetools/conversion.html" class="external-link">bfconvert</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="check-the-result">Check the result<a class="anchor" aria-label="anchor" href="#check-the-result"></a>
@@ -268,7 +175,7 @@ skipped:</p>
 <p>Read the converted files and check where their metadata came from.
 OME-TIFFs should show <code>ome-xml</code> for both the metadata and the
 pixel size:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jbengler/tidymontage" class="external-link">tidymontage</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span></span>

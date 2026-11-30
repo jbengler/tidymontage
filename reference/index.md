@@ -48,6 +48,9 @@ Adjust stuff.
   : Adjust the layout of a montage
 - [`adjust_size()`](https://jbengler.github.io/tidymontage/reference/adjust_size.md)
   : Adjust the size of a montage
+- [`rename_channels()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)
+  [`rename_views()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)
+  : Rename channels and views in the figure
 - [`lut()`](https://jbengler.github.io/tidymontage/reference/lut.md) :
   Colour lookup tables (colormaps)
 
