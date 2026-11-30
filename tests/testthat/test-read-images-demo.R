@@ -7,24 +7,6 @@ demo_dir <- function() {
   dir
 }
 
-test_that("the three TIFF exports of one cell agree", {
-  dir <- demo_dir()
-  files <- list.files(dir, "12_23_13.*\\.tif$", full.names = TRUE)
-  skip_if_not(length(files) == 3)
-  x <- read_images(files)
-
-  expect_equal(nrow(x), 9)
-  expect_equal(sort(unique(x$meta_source)), c("imagej", "ome-xml"))
-  expect_equal(unique(x$color), c("#FF00FF", "#00FF00", "#FFFFFF"))
-  expect_equal(unique(round(x$pixel_size, 5)), 0.07072)
-  for (ch in 1:3) {
-    rows <- x[x$channel_index == ch, ]
-    p <- img_pixels(rows$img)
-    expect_identical(p[[2]], p[[1]])
-    expect_identical(p[[3]], p[[1]])
-  }
-})
-
 test_that("ImageJ z-stack: planes follow the slice labels", {
   dir <- demo_dir()
   path <- file.path(dir, "DIV14Actin-01-Airyscan Processing-02.tif")

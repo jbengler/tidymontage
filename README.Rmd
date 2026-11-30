@@ -68,10 +68,9 @@ the folder.
 ### Microscope files
 
 tidymontage reads TIFF and OME-TIFF. Convert files in microscope formats
-(CZI, ND2, LIF, OIR, VSI, ...) to OME-TIFF first, with ZEN, Fiji or the
-Bio-Formats command line tool `bfconvert`; the article
+(CZI, ND2, LIF, OIR, VSI, ...) to OME-TIFF first, with Fiji: the article
 [Getting your images in](https://jbengler.github.io/tidymontage/articles/getting-images-in.html)
-shows how, including a script for whole folders.
+shows how, file by file or with a macro for whole folders.
 
 ### A first montage
 
@@ -279,6 +278,10 @@ cells |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, name = "merge")
 ```
 
+Channel names with spaces can be written in backticks, as above, or as
+strings: `add_merge("Cy3", "Alexa Fluor 488", "DAPI")` does the same. This
+holds for all verbs that take channels.
+
 Channels are blended additively, each with its own colour and linked display
 range. Member channels don't need panels of their own, and several merges are
 possible:
@@ -362,8 +365,8 @@ differ between images. Positions are the region's center, relative to the full
 image (0-1), here one per mutant.
 
 `add_zoom()` adds a blow-up as a new **view**: panels of their own, which the
-grid places next to the main panels. A box marks the region on the main
-panels, here only on the merges:
+grid places next to the main panels. A box marks the region on all main
+panels (`box = "merge"` limits it to the merges):
 
 ```{r crop-zoom}
 crops <- tribble(
@@ -381,7 +384,7 @@ cells |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop(width = 60, center = crops) |>
-  add_zoom(width = 15, center = zooms, box = "merge")
+  add_zoom(width = 15, center = zooms, box = "all")
 ```
 
 ```{r}
@@ -389,7 +392,7 @@ cells |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop(width = 60, center = crops) |>
-  add_zoom(width = 15, center = zooms, box = "merge") |> 
+  add_zoom(width = 15, center = zooms, box = "all") |> 
   preview_positions()
 ```
 
@@ -398,7 +401,7 @@ cells |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop(width = 60, center = crops) |>
-  add_zoom(width = 15, center = zooms, box = "merge") |> 
+  add_zoom(width = 15, center = zooms, box = "all") |> 
   preview_exposure("DAPI")
 ```
 
@@ -642,6 +645,25 @@ cells |>
   add_color_legend()
 ```
 
+### Show what was stained: renaming channels and views
+
+Channels carry the fluorophore names from the microscope metadata, which is
+practical in code. The figure should show what was stained.
+`rename_channels()` changes the names shown in headers, side panel labels and
+the legend, and `rename_views()` does the same for views. All other steps keep
+using the original names, wherever the renames sit in the pipe:
+
+```{r rename}
+cells |>
+  tidymontage(x = mutant, layout = layout_hero(position = "bottom", labels = FALSE)) |>
+  add_merge(Cy3, "Alexa Fluor 488", DAPI) |>
+  add_crop(width = 60, center = crops) |>
+  add_zoom(width = 15, center = zooms) |>
+  add_scale_bar() |>
+  add_color_legend() |>
+  rename_channels(Cy3 = "HA-BCL-xL", "Alexa Fluor 488" = "eGFP-L6", DAPI = "DNA")
+```
+
 ### Scale bars and headers
 
 `add_scale_bar()` draws one scale bar per view, in its bottom-right panel; all
@@ -657,7 +679,7 @@ cells |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop(width = 60, center = crops) |>
-  add_zoom(width = 15, center = zooms, box = "merge") |>
+  add_zoom(width = 15, center = zooms, box = "all") |>
   add_scale_bar()
 ```
 

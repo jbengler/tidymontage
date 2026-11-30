@@ -66,10 +66,11 @@ montage_layout_space <- function(montage, spec = montage_spec(montage), views = 
                                  call = rlang::caller_env()) {
   images <- montage$images
   space <- montage_panel_space(images, spec, views, call = call)
+  space <- relabel_space(space, spec, images, views, call)
   space <- montage_regions(space, images, views, call = call)
   legend <- spec$legend
   space$panels <- panel_styles(space$panels, images, spec, call = call)
-  items <- if (!is.null(legend)) legend_items(space$panels, images, spec$colors)
+  items <- if (!is.null(legend)) legend_items(space$panels, images, spec$colors, spec$channel_labels)
   geom <- montage_geometry(space, spec$size, spec$gap, spec$headers, call = call)
   if (!is.null(legend)) {
     # the panels' width limits the rows of a legend on top or at the bottom

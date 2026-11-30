@@ -46,6 +46,8 @@ preview_exposure <- function(montage, channel, ...) {
       cli::cli_abort(c("Choose a {.arg channel} to preview.", "i" = "Channels: {.val {channels}}."))
     }
     channel <- channels
+  } else {
+    channel <- expr_levels(rlang::enexpr(channel), rlang::caller_env())
   }
   if (!rlang::is_string(channel) || !channel %in% channels) {
     cli::cli_abort(c("{.arg channel} must be one channel of the montage.", "i" = "Channels: {.val {channels}}."))
@@ -172,12 +174,12 @@ preview_positions <- function(montage, ...) {
     tidymontage(images, x = c(!!!rlang::syms(blocks)), channel = !!channel, gap = 7)
   )
   for (step in montage$steps) {
-    if (step$type %in% c("add_merge", "add_overlay", "adjust_colors", "adjust_exposure")) {
+    if (step$type %in% c("add_merge", "add_overlay", "adjust_colors", "adjust_exposure", "rename_channels")) {
       preview <- add_step(preview, step)
     }
   }
   views <- montage_views(spec)
-  add_step(preview, new_step("preview_positions", list(crop = spec$crop, zooms = unname(views[-1]))))
+  add_step(preview, new_step("preview_positions", list(crop = spec$crop, zooms = unname(views[-1]), view_labels = spec$view_labels)))
 }
 
 # Grid lines, axis labels and region outlines of a positions preview (mm).
@@ -211,7 +213,7 @@ preview_positions_overlay <- function(panels, data, images, pp, call) {
         x1 = k$x[1], x2 = k$x[2], x3 = k$x[3], x4 = k$x[4],
         y1 = k$y[1], y2 = k$y[2], y3 = k$y[3], y4 = k$y[4],
         xmin = min(k$x), xmax = max(k$x), ymin = min(k$y), ymax = max(k$y),
-        label = view$name, color = ink
+        label = relabel(view$name, pp$view_labels %||% character()), color = ink
       )
     }
   }

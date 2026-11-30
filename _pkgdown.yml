@@ -27,6 +27,7 @@ reference:
     Adjust stuff.
 - contents:
   - starts_with("adjust_")
+  - starts_with("rename_")
   - lut
 - title: Preview
   desc: >

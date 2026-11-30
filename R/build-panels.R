@@ -242,7 +242,7 @@ hero_panel_space <- function(data, spec, views, call) {
   list(
     type = "hero", panels = panels, data = data, col_grid = blocks_x$grid, row_grid = blocks_y$grid,
     n_side = n, position = spec$layout$position, labels = isTRUE(spec$layout$labels %||% TRUE),
-    stack = isTRUE(spec$layout$stack)
+    stack = isTRUE(spec$layout$stack), side_dim = side_dim
   )
 }
 

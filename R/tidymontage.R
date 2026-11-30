@@ -53,7 +53,7 @@ tidymontage <- function(images, x = NULL, y = NULL, ..., layout = "grid", gap = 
   setup <- list(
     x = x,
     y = y,
-    levels = check_levels(rlang::list2(...), images),
+    levels = check_levels(quos_levels(rlang::enquos(...)), images),
     layout = as_layout(layout),
     gap = check_gap(gap %||% option_gap()),
     size = size_spec(

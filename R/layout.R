@@ -91,7 +91,7 @@ layout_hero <- function(hero = NULL, side = NULL, position = c("right", "bottom"
 #' panel(channel = "merge", view = "crop")
 #' @export
 panel <- function(...) {
-  sel <- rlang::list2(...)
+  sel <- quos_levels(rlang::enquos(...))
   if (length(sel) == 0 || !rlang::is_named(sel)) {
     cli::cli_abort("All arguments of {.fn panel} must be named with a panel dimension, e.g. {.code channel = \"merge\"}.")
   }
@@ -164,7 +164,7 @@ adjust_layout <- function(montage, x, y, ..., layout, gap) {
   params <- list()
   if (!missing(x)) params$x <- dims_from_quo(rlang::enquo(x), montage$images, arg = "x")
   if (!missing(y)) params$y <- dims_from_quo(rlang::enquo(y), montage$images, arg = "y")
-  levels <- check_levels(rlang::list2(...), montage$images)
+  levels <- check_levels(quos_levels(rlang::enquos(...)), montage$images)
   if (length(levels) > 0) params$levels <- levels
   if (!missing(layout)) params$layout <- as_layout(layout)
   if (!missing(gap)) params$gap <- check_gap(gap)
@@ -261,4 +261,26 @@ expr_names <- function(expr, arg, call) {
     "{.arg {arg}} must be a column name or {.code c()} of column names, not {.code {rlang::expr_deparse(expr)}}.",
     call = call
   )
+}
+
+# Levels chosen in `...` (or a single argument): strings, or bare names as in
+# `channel = DAPI` or `channel = c(DAPI, `Alexa Fluor 488`)`. A bare name is
+# taken as the level itself, unless a variable of that name exists (functions
+# don't count, so `merge` stays a level); then its value is used.
+quos_levels <- function(quos) {
+  lapply(quos, function(q) expr_levels(rlang::quo_get_expr(q), rlang::quo_get_env(q)))
+}
+
+expr_levels <- function(expr, env) {
+  if (rlang::is_symbol(expr)) {
+    nm <- rlang::as_string(expr)
+    if (exists(nm, envir = env) && !is.function(get(nm, envir = env))) {
+      return(as.character(get(nm, envir = env)))
+    }
+    return(nm)
+  }
+  if (rlang::is_call(expr, "c")) {
+    return(unlist(lapply(as.list(expr)[-1], expr_levels, env = env)))
+  }
+  as.character(rlang::eval_bare(expr, env))
 }

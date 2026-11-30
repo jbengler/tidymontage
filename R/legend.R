@@ -68,7 +68,7 @@ text_width_mm <- function(label, size) {
 # left out, and so are LUT channels without panels of their own. Merges that
 # colour a member differently get an extra entry: just the channel name if
 # that is unambiguous, otherwise "merge: GFP".
-legend_items <- function(panels, images, colors) {
+legend_items <- function(panels, images, colors, labels = character()) {
   src <- unique(unlist(panels$.sources))
   channel <- as.character(images$channel[src])
   keep <- !duplicated(channel)
@@ -102,7 +102,7 @@ legend_items <- function(panels, images, colors) {
     for (i in seq_len(nrow(ov))) {
       members <- as.character(images$channel[ov$.sources[[i]]])
       items <- vctrs::vec_rbind(items, tibble::tibble(
-        channel = paste0(ov$channel[i], " (", paste(members, collapse = ", "), ")"),
+        channel = paste0(relabel(ov$channel[i], labels), " (", paste(relabel(members, labels), collapse = ", "), ")"),
         color = ov$.colors[[i]][1], lut = list(if (".lut" %in% names(ov)) ov$.lut[[i]]), source = NA_character_
       ))
     }
@@ -115,12 +115,17 @@ legend_items <- function(panels, images, colors) {
     plain <- !extra$channel %in% items$channel &
       vapply(extra$channel, function(ch) length(unique(extra$color[extra$channel == ch])) == 1,
         logical(1), USE.NAMES = FALSE)
-    extra$label <- unname(ifelse(plain, extra$channel, paste0(extra$merge, ": ", extra$channel)))
+    extra$label <- unname(ifelse(
+      plain, relabel(extra$channel, labels), paste0(relabel(extra$merge, labels), ": ", relabel(extra$channel, labels))
+    ))
     extra <- extra[!duplicated(extra$label), , drop = FALSE]
     items <- vctrs::vec_rbind(items, tibble::tibble(
       channel = extra$label, color = extra$color, lut = vector("list", nrow(extra)), source = NA_character_
     ))
   }
+  # channels show their new names; their source keeps the original
+  own_rows <- !is.na(items$source)
+  items$channel[own_rows] <- relabel(items$source[own_rows], labels)
   items
 }
 
