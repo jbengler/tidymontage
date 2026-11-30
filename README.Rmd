@@ -464,6 +464,19 @@ cells |>
   add_zoom(width = 15, center = zooms)
 ```
 
+
+```{r rotated-2}
+zooms_rotated <- 
+  zooms |> 
+  mutate(angle = c(45, -45))
+
+cells |>
+  tidymontage(x = view, y = mutant, channel = "merge") |>
+  add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
+  add_crop(width = 60, center = crops) |>
+  add_zoom(width = 10, height = 25, center = zooms_rotated)
+```
+
 ### Smoothing zooms
 
 Strongly enlarged zooms show pixel noise. `add_blur()` smooths the chosen
@@ -478,7 +491,7 @@ cells |>
   add_merge(Cy3, "Alexa Fluor 488", DAPI) |>
   add_crop(width = 60, center = crops) |>
   add_zoom(width = 15, center = zooms) |>
-  add_blur(sigma = 0.05, view = "zoom")
+  add_blur(sigma = 0.06, view = "zoom")
 ```
 
 ### Arrowheads
