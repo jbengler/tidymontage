@@ -3,6 +3,12 @@
 ## tidymontage (development version)
 
 - New
+  [`add_blur()`](https://jbengler.github.io/tidymontage/reference/add_blur.md)
+  smooths chosen views or channels with a Gaussian filter, for example
+  strongly enlarged zooms. It treats all conditions alike, keeps display
+  ranges from the raw images, and is part of the printed recipe.
+
+- New
   [`rename_channels()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)
   and
   [`rename_views()`](https://jbengler.github.io/tidymontage/reference/rename_channels.md)

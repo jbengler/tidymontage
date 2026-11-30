@@ -21,6 +21,8 @@ Add stuff.
 
 - [`add_arrows()`](https://jbengler.github.io/tidymontage/reference/add_arrows.md)
   : Add arrowheads that point at locations
+- [`add_blur()`](https://jbengler.github.io/tidymontage/reference/add_blur.md)
+  : Smooth images with a Gaussian blur
 - [`add_color_legend()`](https://jbengler.github.io/tidymontage/reference/add_color_legend.md)
   : Add a colour legend
 - [`add_crop()`](https://jbengler.github.io/tidymontage/reference/add_crop.md)
