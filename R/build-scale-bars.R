@@ -15,7 +15,7 @@ montage_scale_bars <- function(panels, images, sb, call = rlang::caller_env()) {
   pick <- switch(
     sb$where,
     all = seq_len(nrow(panels)),
-    merge = which(panels$.is_merge & !panels$.is_overlay),
+    merge = which(panels$.is_merge & !panels$.is_overlap),
     last = unlist(lapply(unique(panels$view), function(v) {
       idx <- which(panels$view == v)
       s_v <- scale[idx]

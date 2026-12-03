@@ -8,7 +8,7 @@ montage_panel_space <- function(images, spec, views = list(full = list(name = "f
   mapping <- spec$mapping
   data <- images
   data$.image <- seq_len(nrow(data))
-  data <- expand_merges(data, spec$merges, mapping, call = call, overlays = names(spec$overlays))
+  data <- expand_merges(data, spec$merges, mapping, call = call, overlaps = names(spec$overlaps))
   # every image (and merge) appears once per view
   data <- vctrs::vec_rbind(!!!lapply(names(views), function(v) {
     d <- data
@@ -109,7 +109,7 @@ panel_tibble <- function(data, col, row, dims) {
     .image = data$.image,
     .sources = data$.sources,
     .is_merge = data$.is_merge,
-    .is_overlay = data$.is_overlay,
+    .is_overlap = data$.is_overlap,
     col = col,
     row = row,
     channel = as.character(data$channel),
@@ -137,7 +137,7 @@ hero_panel_space <- function(data, spec, views, call) {
   by <- setdiff(mapping$y, within)
   main <- names(views)[1]
   zooms <- names(views)[-1]
-  merges <- setdiff(names(spec$merges), names(spec$overlays))
+  merges <- setdiff(names(spec$merges), names(spec$overlaps))
   channels <- unique(as.character(data$channel[!data$.is_merge]))
 
   hero <- spec$layout$hero
@@ -249,10 +249,10 @@ hero_panel_space <- function(data, spec, views, call) {
 # Add one virtual row per merge and panel cell. Its `.sources` are the member
 # images. The cell is defined by the layout's dimensions, apart from channel
 # and columns that are determined by the channel (such as a `target` column).
-expand_merges <- function(data, merges, layout, call, overlays = character()) {
+expand_merges <- function(data, merges, layout, call, overlaps = character()) {
   data$.sources <- as.list(data$.image)
   data$.is_merge <- FALSE
-  data$.is_overlay <- FALSE
+  data$.is_overlap <- FALSE
   if (length(merges) == 0) {
     return(data)
   }
@@ -301,7 +301,7 @@ expand_merges <- function(data, merges, layout, call, overlays = character()) {
       row$.image <- NA_integer_
       row$.sources <- list(g$.image)
       row$.is_merge <- TRUE
-      row$.is_overlay <- nm %in% overlays
+      row$.is_overlap <- nm %in% overlaps
       rows[[length(rows) + 1]] <- row
     }
   }

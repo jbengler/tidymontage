@@ -8,12 +8,12 @@
 #' in merges are listed instead. The montage grows by the space the legend
 #' needs, so the panels keep their size.
 #'
-#' Channels and overlays coloured with a colormap ([lut()]) are shown with a
+#' Channels and overlaps coloured with a colormap ([lut()]) are shown with a
 #' colour bar instead of a swatch. With `ranges = TRUE`, the ends of a
 #' channel's bar are labelled with its display range (see
 #' [adjust_exposure()]). This needs one range for all images of the channel,
 #' which is the default; bars of channels with several ranges, and of
-#' overlays, are left unlabelled.
+#' overlaps, are left unlabelled.
 #'
 #' @param montage A [tidymontage()] object.
 #' @param position Where the legend goes: `"bottom"` (the default), `"top"` or
@@ -80,7 +80,7 @@ legend_items <- function(panels, images, colors, labels = character()) {
   items <- items[, c("channel", "color", "lut", "source")]
   extra <- NULL
   if (".colors" %in% names(panels)) {
-    merges <- panels[panels$.is_merge & !panels$.is_overlay & !duplicated(panels$channel), , drop = FALSE]
+    merges <- panels[panels$.is_merge & !panels$.is_overlap & !duplicated(panels$channel), , drop = FALSE]
     for (i in seq_len(nrow(merges))) {
       members <- as.character(images$channel[merges$.sources[[i]]])
       # LUT channels always have their own colour in merges
@@ -96,9 +96,9 @@ legend_items <- function(panels, images, colors, labels = character()) {
   # a LUT is only seen in the channel's own panels
   own <- unique(panels$channel[!panels$.is_merge])
   items <- items[!has_lut | items$channel %in% own, , drop = FALSE]
-  # overlays get one entry each: "overlay (GFP, Cy3)"
-  if (".is_overlay" %in% names(panels)) {
-    ov <- panels[panels$.is_overlay & !duplicated(panels$channel), , drop = FALSE]
+  # overlaps get one entry each: "overlap (GFP, Cy3)"
+  if (".is_overlap" %in% names(panels)) {
+    ov <- panels[panels$.is_overlap & !duplicated(panels$channel), , drop = FALSE]
     for (i in seq_len(nrow(ov))) {
       members <- as.character(images$channel[ov$.sources[[i]]])
       items <- vctrs::vec_rbind(items, tibble::tibble(

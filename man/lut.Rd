@@ -21,7 +21,7 @@ A \code{tidymontage_lut} object.
 \description{
 Creates a lookup table (LUT) that colours a channel with a colormap such as
 magma or viridis instead of a single colour. Use it in \code{\link[=adjust_colors]{adjust_colors()}} or
-as the colour of \code{\link[=add_overlay]{add_overlay()}}. Intensities at or below the lower end of
+as the colour of \code{\link[=add_overlap]{add_overlap()}}. Intensities at or below the lower end of
 the display range (see \code{\link[=adjust_exposure]{adjust_exposure()}}) get the first colour of the
 map, at or above the upper end its last colour.
 }

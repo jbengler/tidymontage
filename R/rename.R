@@ -9,7 +9,7 @@
 #' stained: `rename_channels(DAPI = "DNA", Cy3 = "Tom20")`.
 #'
 #' Calling them again adds to earlier renames; a later rename of the same
-#' channel or view wins. Merges and overlays are channels too, and can be
+#' channel or view wins. Merges and overlaps are channels too, and can be
 #' renamed like any other.
 #'
 #' @param montage A [tidymontage()] object.

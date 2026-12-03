@@ -35,10 +35,10 @@ montage_build <- function(montage, dpi = 150, call = rlang::caller_env()) {
       f <- max(1L, floor(ncol(m) / target_px))
       scale_intensity(bin_mean(m, f), sources$display_min[k], sources$display_max[k])
     })
-    if (panels$.is_overlay[i]) {
-      # overlays: as bright as the weakest member, on the members' 0-1 scale
+    if (panels$.is_overlap[i]) {
+      # overlaps: as bright as the weakest member, on the members' 0-1 scale
       v <- Reduce(pmin, values)
-      threshold <- spec$overlays[[panels$channel[i]]]$threshold
+      threshold <- spec$overlaps[[panels$channel[i]]]$threshold
       if (!is.null(threshold)) v[v < threshold] <- 0
       values <- list(v)
     }

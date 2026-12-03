@@ -162,7 +162,7 @@ preview_positions <- function(montage, ...) {
     if (nrow(images) == 0) cli::cli_abort("The conditions pick no images.")
   }
 
-  merges <- setdiff(names(spec$merges), names(spec$overlays))
+  merges <- setdiff(names(spec$merges), names(spec$overlaps))
   channel <- if (length(merges) > 0) merges[1] else unique(as.character(images$channel))[1]
   blocks <- setdiff(c(spec$mapping$x, spec$mapping$y), c("channel", "view"))
   if (length(blocks) == 0) {
@@ -174,7 +174,7 @@ preview_positions <- function(montage, ...) {
     tidymontage(images, x = c(!!!rlang::syms(blocks)), channel = !!channel, gap = 7)
   )
   for (step in montage$steps) {
-    if (step$type %in% c("add_merge", "add_overlay", "adjust_colors", "adjust_exposure", "rename_channels")) {
+    if (step$type %in% c("add_merge", "add_overlap", "adjust_colors", "adjust_exposure", "rename_channels")) {
       preview <- add_step(preview, step)
     }
   }

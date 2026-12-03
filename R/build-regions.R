@@ -202,7 +202,7 @@ montage_boxes <- function(space, panels, images, views, call = rlang::caller_env
   outside <- character()
   for (z in zooms) {
     if (identical(z$box, "none")) next
-    on <- panels$view == main & (z$box == "all" | (panels$.is_merge & !panels$.is_overlay))
+    on <- panels$view == main & (z$box == "all" | (panels$.is_merge & !panels$.is_overlap))
     for (i in which(on)) {
       row <- space$data[panels$.row[i], , drop = FALSE]
       node <- vctrs::vec_data(images$img[panels$.sources[[i]][1]])[[1]]$node

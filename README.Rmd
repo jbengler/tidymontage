@@ -307,18 +307,18 @@ montage <- projected |>
 montage
 ```
 
-### Overlays: where channels coincide
+### Overlaps: where channels coincide
 
-`add_overlay()` adds a panel that is bright only where all of its channels
+`add_overlap()` adds a panel that is bright only where all of its channels
 are bright, in a single colour. It is the minimum of the channels' display-
 scaled intensities, so it is as bright as the weakest channel and isn't
 stretched again: a faint overlap looks faint.
 
-```{r overlay}
+```{r overlap}
 cells |>
   tidymontage(x = mutant, channel = c("merge", "overlap")) |>
   add_merge(Cy3, `Alexa Fluor 488`) |>
-  add_overlay(Cy3, `Alexa Fluor 488`, name = "overlap", color = "yellow") |>
+  add_overlap(Cy3, `Alexa Fluor 488`, color = "yellow") |>
   add_color_legend()
 ```
 
@@ -343,7 +343,7 @@ cells |>
 
 Instead of a single colour, `lut()` colours a channel with a colormap such as
 magma or viridis. Perceptually uniform maps show differences in intensity
-more faithfully, which helps with quantitative images. Overlays can use a
+more faithfully, which helps with quantitative images. Overlaps can use a
 colormap too. Merges need single colours, so there, colormap channels use
 their original colour, like black channels do. The legend shows colormaps as
 colour bars, labelled with the display range:
@@ -352,7 +352,7 @@ colour bars, labelled with the display range:
 cells |>
   tidymontage(x = mutant, channel = c("Cy3", "overlap", "merge")) |>
   adjust_colors(Cy3 = lut("magma")) |>
-  add_overlay(Cy3, `Alexa Fluor 488`, name = "overlap", color = lut("viridis")) |>
+  add_overlap(Cy3, `Alexa Fluor 488`, color = lut("viridis")) |>
   add_merge(Cy3, `Alexa Fluor 488`) |>
   add_color_legend()
 ```

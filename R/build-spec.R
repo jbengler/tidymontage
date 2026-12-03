@@ -17,7 +17,7 @@ montage_spec <- function(montage) {
     mapping = list(x = setup$x, y = setup$y, levels = setup$levels),
     layout = setup$layout, gap = setup$gap, size = setup$size,
     colors = list(), exposure = default_exposure(), merges = list(), merge_style = list(),
-    overlays = list(),
+    overlaps = list(),
     crop = NULL, zooms = list(), arrows = list(), blur = NULL, channel_labels = character(), view_labels = character(), scale_bar = NULL, legend = NULL, preview_positions = NULL,
     headers = list(x = TRUE, y = TRUE, size = 7, color = "black")
   )
@@ -34,10 +34,10 @@ montage_spec <- function(montage) {
     } else if (step$type == "add_merge") {
       spec$merges[[p$name]] <- p$channels
       spec$merge_style[[p$name]] <- list(colors = p$colors)
-    } else if (step$type == "add_overlay") {
-      # overlays are expanded like merges, but rendered differently
+    } else if (step$type == "add_overlap") {
+      # overlaps are expanded like merges, but rendered differently
       spec$merges[[p$name]] <- p$channels
-      spec$overlays[[p$name]] <- list(color = p$color, threshold = p$threshold)
+      spec$overlaps[[p$name]] <- list(color = p$color, threshold = p$threshold)
     } else if (step$type == "add_crop") {
       spec$crop <- p
     } else if (step$type == "add_zoom") {

@@ -1,5 +1,9 @@
 # tidymontage (development version)
 
+* `add_overlay()` is now `add_overlap()`, which says what it shows: where
+  channels overlap. Its default name, the legend entry and the `get_panels()`
+  column are `overlap` as well.
+
 * New `add_blur()` smooths chosen views or channels with a Gaussian
   filter, for example strongly enlarged zooms. It treats all conditions
   alike, keeps display ranges from the raw images, and is part of the
@@ -41,11 +45,11 @@
   its units and the gap, like `tidyplots_options()`.
 
 * New `add_arrows()` marks locations with arrowheads. They belong to an image
-  and are drawn in all of its panels: each channel, merges, overlays, crops
+  and are drawn in all of its panels: each channel, merges, overlaps, crops
   and zooms.
 
-* New `lut()` colours channels and overlays with a colormap such as magma or
-  viridis, in `adjust_colors()` and `add_overlay(color = )`. In merges, such
+* New `lut()` colours channels and overlaps with a colormap such as magma or
+  viridis, in `adjust_colors()` and `add_overlap(color = )`. In merges, such
   channels use their original colour. `add_color_legend()` shows them as
   colour bars labelled with the display range (`ranges = TRUE`).
 

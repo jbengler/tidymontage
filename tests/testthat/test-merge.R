@@ -42,9 +42,9 @@ test_that("merges follow columns that are determined by the channel", {
   images$target <- ifelse(images$channel == "DAPI", "nuclei", "protein")
   images$target <- factor(images$target, levels = c("protein", "nuclei"))
   p <- tidymontage(images) |>
-    add_merge(DAPI, GFP, name = "overlay") |> adjust_layout(x = condition, y = target) |>
+    add_merge(DAPI, GFP, name = "overlap") |> adjust_layout(x = condition, y = target) |>
     get_panels()
-  expect_equal(as.character(p$target), rep(c("protein", "nuclei", "overlay"), each = 2))
+  expect_equal(as.character(p$target), rep(c("protein", "nuclei", "overlap"), each = 2))
 })
 
 test_that("merges need one image of each member per panel", {

@@ -67,7 +67,7 @@ montage_colors <- function(panels, images, colors) {
 
 # Colours and background of each panel, without reading pixels. `.colors`
 # holds one colour per source image; `.lut` the LUT of panels shown with a
-# colormap (a single channel or an overlay), otherwise NULL. A single channel
+# colormap (a single channel or an overlap), otherwise NULL. A single channel
 # coloured black is drawn inverted on white, a LUT panel on the first colour
 # of its map; everything else, and every merge, on black. In merges, black and
 # LUT members use their original colour (the `color` column) unless the merge
@@ -80,8 +80,8 @@ panel_styles <- function(panels, images, spec, call = rlang::caller_env()) {
     src <- panels$.sources[[i]]
     ch <- as.character(images$channel[src])
     col <- montage_colors(tibble::tibble(.image = src, channel = ch), images, spec$colors)
-    if (panels$.is_overlay[i]) {
-      col <- spec$overlays[[panels$channel[i]]]$color
+    if (panels$.is_overlap[i]) {
+      col <- spec$overlaps[[panels$channel[i]]]$color
       if (is_lut(col)) luts[[i]] <<- col
       return(single_color(col))
     }
@@ -109,7 +109,7 @@ panel_styles <- function(panels, images, spec, call = rlang::caller_env()) {
     )
   }
   background <- vapply(seq_len(nrow(panels)), function(i) {
-    single_colour <- !panels$.is_merge[i] || panels$.is_overlay[i]
+    single_colour <- !panels$.is_merge[i] || panels$.is_overlap[i]
     if (!is.null(luts[[i]])) {
       lut_low(luts[[i]])
     } else if (single_colour && any(is_black(cols[[i]]))) {

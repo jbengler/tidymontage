@@ -350,8 +350,8 @@ get_panels <- function(montage) {
   check_tidymontage(montage)
   space <- montage_layout_space(montage, call = rlang::current_env())
   p <- space$panels
-  p$merge <- p$.is_merge & !p$.is_overlay
-  p$overlay <- p$.is_overlay
+  p$merge <- p$.is_merge & !p$.is_overlap
+  p$overlap <- p$.is_overlap
   p$background <- p$.background
   if (".role" %in% names(p)) p$role <- p$.role
   p$px_xmin <- p$.x0

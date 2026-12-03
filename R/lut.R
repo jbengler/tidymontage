@@ -2,7 +2,7 @@
 #'
 #' Creates a lookup table (LUT) that colours a channel with a colormap such as
 #' magma or viridis instead of a single colour. Use it in [adjust_colors()] or
-#' as the colour of [add_overlay()]. Intensities at or below the lower end of
+#' as the colour of [add_overlap()]. Intensities at or below the lower end of
 #' the display range (see [adjust_exposure()]) get the first colour of the
 #' map, at or above the upper end its last colour.
 #'
@@ -113,7 +113,7 @@ lut_rgb <- function(v, table) {
   lapply(1:3, function(ch) matrix(rgb[ch, idx], nrow(v), ncol(v)))
 }
 
-# A colour or a LUT, as given to adjust_colors() or add_overlay().
+# A colour or a LUT, as given to adjust_colors() or add_overlap().
 check_color_or_lut <- function(x, what, call = rlang::caller_env()) {
   if (is_lut(x) || is_valid_color(x)) {
     return(invisible())

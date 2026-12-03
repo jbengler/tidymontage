@@ -75,17 +75,17 @@ test_that("in merges, LUT channels use their original colour or the merge's", {
   )
 })
 
-test_that("overlays can be coloured with a LUT", {
+test_that("overlaps can be coloured with a LUT", {
   m <- tidymontage(local_montage_images(), x = condition, channel = "o") |>
     adjust_exposure(min = 0, max = 79) |>
-    add_overlay(C1, C2, name = "o", color = lut(c("black", "white")))
-  expect_equal(format(m$steps[[2]]), "add_overlay(C1, C2, name = \"o\", color = lut(c(\"black\", \"white\")))")
+    add_overlap(C1, C2, name = "o", color = lut(c("black", "white")))
+  expect_equal(format(m$steps[[2]]), "add_overlap(C1, C2, name = \"o\", color = lut(c(\"black\", \"white\")))")
   b <- montage_build(m, dpi = 72)
   rgb <- unpack_rgb(b$rasters[[1]])
   expect_equal(rgb$red, rgb$green)
   expect_equal(rgb$red[1, 1], 0)
   expect_gt(rgb$red[8, 10], 200)
-  expect_error(add_overlay(m, C1, C2, name = "o2", color = "magma"), "lut")
+  expect_error(add_overlap(m, C1, C2, name = "o2", color = "magma"), "lut")
 })
 
 test_that("the legend shows LUT channels as labelled colour bars", {

@@ -89,8 +89,8 @@ format.tidymontage_step_add_merge <- function(x, ...) {
   paste0("add_merge(", paste(args, collapse = ", "), ")")
 }
 
-# Members of a merge or overlay: existing channels, at least two, and a name
-# not used by a channel, merge or overlay yet.
+# Members of a merge or overlap: existing channels, at least two, and a name
+# not used by a channel, merge or overlap yet.
 virtual_members <- function(quos, montage, name, what, call) {
   channels <- unique(unlist(lapply(quos, function(q) {
     expr <- rlang::quo_get_expr(q)
@@ -103,7 +103,7 @@ virtual_members <- function(quos, montage, name, what, call) {
     }
   })))
   if (length(channels) < 2) {
-    cli::cli_abort("{if (what == 'merge') 'A merge' else 'An overlay'} needs at least two channels.", call = call)
+    cli::cli_abort("{if (what == 'merge') 'A merge' else 'An overlap'} needs at least two channels.", call = call)
   }
   available <- unique(as.character(montage$images$channel))
   unknown <- setdiff(channels, available)
@@ -114,10 +114,10 @@ virtual_members <- function(quos, montage, name, what, call) {
     cli::cli_abort("{.arg name} must be a single non-empty string.", call = call)
   }
   existing <- unlist(lapply(montage$steps, function(s) {
-    if (s$type %in% c("add_merge", "add_overlay")) s$params$name
+    if (s$type %in% c("add_merge", "add_overlap")) s$params$name
   }))
   if (name %in% c(available, existing)) {
-    cli::cli_abort("{.arg name} {.val {name}} is already used by a channel, merge or overlay.", call = call)
+    cli::cli_abort("{.arg name} {.val {name}} is already used by a channel, merge or overlap.", call = call)
   }
   channels
 }
