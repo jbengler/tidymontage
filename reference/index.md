@@ -29,8 +29,8 @@ Add stuff.
   : Crop the images
 - [`add_merge()`](https://jbengler.github.io/tidymontage/reference/add_merge.md)
   : Add a merge of channels
-- [`add_overlay()`](https://jbengler.github.io/tidymontage/reference/add_overlay.md)
-  : Add an overlay of channels
+- [`add_overlap()`](https://jbengler.github.io/tidymontage/reference/add_overlap.md)
+  : Show where channels overlap
 - [`add_scale_bar()`](https://jbengler.github.io/tidymontage/reference/add_scale_bar.md)
   : Add scale bars
 - [`add_zoom()`](https://jbengler.github.io/tidymontage/reference/add_zoom.md)

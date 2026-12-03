@@ -50,13 +50,13 @@ The montage with the legend step added.
 
 ## Details
 
-Channels and overlays coloured with a colormap
+Channels and overlaps coloured with a colormap
 ([`lut()`](https://jbengler.github.io/tidymontage/reference/lut.md)) are
 shown with a colour bar instead of a swatch. With `ranges = TRUE`, the
 ends of a channel's bar are labelled with its display range (see
 [`adjust_exposure()`](https://jbengler.github.io/tidymontage/reference/adjust_exposure.md)).
 This needs one range for all images of the channel, which is the
-default; bars of channels with several ranges, and of overlays, are left
+default; bars of channels with several ranges, and of overlaps, are left
 unlabelled.
 
 ## Examples

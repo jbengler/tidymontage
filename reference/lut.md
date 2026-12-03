@@ -4,7 +4,7 @@ Creates a lookup table (LUT) that colours a channel with a colormap such
 as magma or viridis instead of a single colour. Use it in
 [`adjust_colors()`](https://jbengler.github.io/tidymontage/reference/adjust_colors.md)
 or as the colour of
-[`add_overlay()`](https://jbengler.github.io/tidymontage/reference/add_overlay.md).
+[`add_overlap()`](https://jbengler.github.io/tidymontage/reference/add_overlap.md).
 Intensities at or below the lower end of the display range (see
 [`adjust_exposure()`](https://jbengler.github.io/tidymontage/reference/adjust_exposure.md))
 get the first colour of the map, at or above the upper end its last

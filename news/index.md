@@ -2,6 +2,13 @@
 
 ## tidymontage (development version)
 
+- `add_overlay()` is now
+  [`add_overlap()`](https://jbengler.github.io/tidymontage/reference/add_overlap.md),
+  which says what it shows: where channels overlap. Its default name,
+  the legend entry and the
+  [`get_panels()`](https://jbengler.github.io/tidymontage/reference/get_panels.md)
+  column are `overlap` as well.
+
 - New
   [`add_blur()`](https://jbengler.github.io/tidymontage/reference/add_blur.md)
   smooths chosen views or channels with a Gaussian filter, for example
@@ -63,13 +70,13 @@
 - New
   [`add_arrows()`](https://jbengler.github.io/tidymontage/reference/add_arrows.md)
   marks locations with arrowheads. They belong to an image and are drawn
-  in all of its panels: each channel, merges, overlays, crops and zooms.
+  in all of its panels: each channel, merges, overlaps, crops and zooms.
 
 - New [`lut()`](https://jbengler.github.io/tidymontage/reference/lut.md)
-  colours channels and overlays with a colormap such as magma or
+  colours channels and overlaps with a colormap such as magma or
   viridis, in
   [`adjust_colors()`](https://jbengler.github.io/tidymontage/reference/adjust_colors.md)
-  and `add_overlay(color = )`. In merges, such channels use their
+  and `add_overlap(color = )`. In merges, such channels use their
   original colour.
   [`add_color_legend()`](https://jbengler.github.io/tidymontage/reference/add_color_legend.md)
   shows them as colour bars labelled with the display range

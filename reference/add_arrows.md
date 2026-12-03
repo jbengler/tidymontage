@@ -3,7 +3,7 @@
 Adds arrowheads that mark locations in the images, such as a vesicle or
 a contact site. An arrowhead belongs to an image, not to a channel: it
 is drawn at the same place in every panel of that image, in each channel
-and in merges and overlays. Crops and zooms show it wherever its tip
+and in merges and overlaps. Crops and zooms show it wherever its tip
 falls inside their region.
 
 ## Usage
