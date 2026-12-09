@@ -94,9 +94,9 @@ which a side that isn't given keeps.</p></dd>
 
 <dt id="arg-angle">angle<a class="anchor" aria-label="anchor" href="#arg-angle"></a></dt>
 <dd><p>Rotation in degrees, counterclockwise, overriding the data's
-angles for all images. <code>NULL</code> (the default) keeps the data's: the angle
-of the crop for a zoom that follows it (<code><a href="mark_crop.html">mark_zoom()</a></code>), otherwise its
-own.</p></dd>
+angles for all images. <code>NULL</code> (the default) keeps the data's: on each
+image, the zoom's own angle, or the crop's where the zoom has none
+(<code><a href="mark_crop.html">mark_zoom()</a></code>).</p></dd>
 
 
 <dt id="arg-box">box<a class="anchor" aria-label="anchor" href="#arg-box"></a></dt>

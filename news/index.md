@@ -29,8 +29,8 @@
   arguments are gone, and `width`, `height` and `angle` override the
   data for all images. The data holds one crop; every zoom lies within
   it, and every region within its image: a region beyond the image is
-  now an error instead of being moved inside. Zooms follow the crop’s
-  angle unless marked with `follow_crop = FALSE`.
+  now an error instead of being moved inside. A zoom rotates with the
+  crop on every image where it has no angle of its own (`NA`).
   [`preview_positions()`](https://jbengler.github.io/tidymontage/reference/preview_positions.md)
   shows pixel coordinates. dplyr’s
   [`filter()`](https://dplyr.tidyverse.org/reference/filter.html),

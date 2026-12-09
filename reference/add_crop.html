@@ -100,8 +100,8 @@ default) keeps the data's.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>width</code>, <code>height</code> and <code>angle</code> override the data for all images, for fast
 iteration in the script: the region keeps each image's center, and a side
-that isn't given keeps the data's size. An <code>angle</code> also turns the zooms
-that follow the crop.</p>
+that isn't given keeps the data's size. An <code>angle</code> also rotates the zooms
+that rotate with the crop.</p>
 <p>Display ranges are always computed from the full images, so moving a crop
 doesn't change brightness. Rotated regions are sampled with bilinear
 interpolation, at the original pixel size. All regions must lie within

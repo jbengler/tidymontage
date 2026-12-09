@@ -76,27 +76,44 @@
 <p>tidymontage reads TIFF and OME-TIFF. Convert files in microscope formats (CZI, ND2, LIF, OIR, VSI, …) to OME-TIFF first, with Fiji: the article <a href="https://jbengler.github.io/tidymontage/articles/getting-images-in.html">Getting your images in</a> shows how, file by file or with a macro for whole folders.</p>
 </div>
 <div class="section level3">
-<h3 id="a-first-montage">A first montage<a class="anchor" aria-label="anchor" href="#a-first-montage"></a>
+<h3 id="how-an-analysis-starts">How an analysis starts<a class="anchor" aria-label="anchor" href="#how-an-analysis-starts"></a>
 </h3>
-<p>Read the images, describe the experiment with dplyr, wrap them in <code><a href="reference/montage_data.html">montage_data()</a></code> and hand them to <code><a href="reference/tidymontage.html">tidymontage()</a></code>. Here two cells, one per mutant, become one column each, with their channels as rows. Display ranges are <strong>linked per channel</strong>, so the brightness of both mutants can be compared:</p>
+<p>Every analysis starts the same way: read the images and describe the experiment with dplyr, wrap them in <code><a href="reference/montage_data.html">montage_data()</a></code>, and mark where the crop, the zooms and the arrowheads go with <code><a href="reference/montage_gadget.html">montage_gadget()</a></code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/jbengler/tidymontage" class="external-link">tidymontage</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attache Paket: 'dplyr'</span></span>
-<span><span class="co">#&gt; Die folgenden Objekte sind maskiert von 'package:stats':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     filter, lag</span></span>
-<span><span class="co">#&gt; Die folgenden Objekte sind maskiert von 'package:base':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     intersect, setdiff, setequal, union</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_images.html">read_images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"demo_images"</span>, <span class="st">"\\.ome\\.tif$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>mutant <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"I56A"</span>, <span class="va">filepath</span><span class="op">)</span>, <span class="st">"I56A"</span>, <span class="st">"L59A"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">targets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">channel</span>,          <span class="op">~</span><span class="va">target</span>,</span>
+<span>  <span class="st">"Cy3"</span>,             <span class="st">"HA-BCL-xL"</span>,</span>
+<span>  <span class="st">"Alexa Fluor 488"</span>, <span class="st">"eGFP-L6"</span>,</span>
+<span>  <span class="st">"DAPI"</span>,            <span class="st">"nuclei"</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span><span class="va">images</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_images.html">read_images</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"demo_images"</span>, <span class="st">"\\.ome\\.tif$"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>mutant <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"I56A"</span>, <span class="va">filepath</span><span class="op">)</span>, <span class="st">"I56A"</span>, <span class="st">"L59A"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">targets</span>, by <span class="op">=</span> <span class="st">"channel"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">images</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/montage_gadget.html">montage_gadget</a></span><span class="op">(</span><span class="va">fig</span><span class="op">)</span></span></code></pre></div>
+<ul>
+<li>
+<code>images</code> is a tibble with <strong>one row per image</strong>. The experiment is described in ordinary columns: here the mutant, taken from the file name, and the stained protein, joined from a lookup table by channel (see <a href="#the-data-model">The data model</a>).</li>
+<li>
+<code>fig</code> is the data of the figure: the images, and where the crop, the zooms and the arrowheads are on each of them.</li>
+<li>
+<code><a href="reference/montage_gadget.html">montage_gadget()</a></code> opens the images to place these marks with the mouse. “Copy code” prints the code that builds <code>fig</code> with its marks; paste it over <code>fig &lt;- montage_data(images)</code>, so the script stays the record of where everything is (see <a href="#where-crops-zooms-and-arrowheads-are-the-data">Where crops, zooms and arrowheads are</a>).</li>
+</ul>
+<p>Every figure then starts from <code>fig</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="a-first-montage">A first montage<a class="anchor" aria-label="anchor" href="#a-first-montage"></a>
+</h3>
+<p>Here two cells, one per mutant, become one column each, with their channels as rows. Display ranges are <strong>linked per channel</strong>, so the brightness of both mutants can be compared:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-first.png" alt="" width="369"></p>
 <p>The rest of this README first looks at the data model, the tibble of images, and then at what <code><a href="reference/tidymontage.html">tidymontage()</a></code> can do with it.</p>
@@ -109,9 +126,9 @@
 <h3 id="one-row-per-image">One row per image<a class="anchor" aria-label="anchor" href="#one-row-per-image"></a>
 </h3>
 <p><code><a href="reference/read_images.html">read_images()</a></code> takes files or directories and returns a long tibble with one row per image: per file, channel, z-slice and time point. The <code>img</code> column holds lazy references to <strong>greyscale</strong> images; no pixels are read at this point. Colours are only applied when a montage is drawn.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">images</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_images.html">read_images</a></span><span class="op">(</span><span class="st">"demo_images"</span><span class="op">)</span></span>
-<span><span class="va">images</span></span>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">all_images</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_images.html">read_images</a></span><span class="op">(</span><span class="st">"demo_images"</span><span class="op">)</span></span>
+<span><span class="va">all_images</span></span>
 <span><span class="co">#&gt; # A tibble: 34 x 20</span></span>
 <span><span class="co">#&gt;    filepath  series channel_index channel     z     t     img color channel_name fluor size_x size_y</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;      &lt;int&gt;         &lt;int&gt; &lt;chr&gt;   &lt;int&gt; &lt;int&gt;   &lt;img&gt; &lt;chr&gt; &lt;chr&gt;        &lt;chr&gt;  &lt;int&gt;  &lt;int&gt;</span></span>
@@ -129,8 +146,8 @@
 <span><span class="co">#&gt; # i 8 more variables: size_z &lt;int&gt;, size_t &lt;int&gt;, bit_depth &lt;int&gt;, pixel_size &lt;dbl&gt;,</span></span>
 <span><span class="co">#&gt; #   pixel_unit &lt;chr&gt;, z_step &lt;dbl&gt;, meta_source &lt;chr&gt;, pixel_size_source &lt;chr&gt;</span></span></code></pre></div>
 <p>How many images does each file contribute, and where did the metadata come from?</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">all_images</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span>file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">filepath</span><span class="op">)</span>, <span class="va">meta_source</span>, <span class="va">pixel_size_source</span>, name <span class="op">=</span> <span class="st">"images"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 3 x 4</span></span>
 <span><span class="co">#&gt;   file                                                          meta_source pixel_size_source images</span></span>
@@ -139,8 +156,8 @@
 <span><span class="co">#&gt; 2 Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.t~ ome-xml     ome-xml                3</span></span>
 <span><span class="co">#&gt; 3 DIV14Actin-01-Airyscan Processing-02.tif                      imagej      imagej                28</span></span></code></pre></div>
 <p>Channel labels, colours and calibration come straight from the microscope metadata:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">all_images</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"Airyscan"</span>, <span class="va">filepath</span><span class="op">)</span>, <span class="va">z</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">channel</span>, <span class="va">channel_name</span>, <span class="va">color</span>, <span class="va">size_x</span>, <span class="va">size_z</span>, <span class="va">pixel_size</span>, <span class="va">z_step</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 4 x 7</span></span>
@@ -156,8 +173,8 @@
 <a class="anchor" aria-label="anchor" href="#select-images-with-filter"></a>
 </h3>
 <p>Every row is an image, and any selection of rows can be shown with <code><a href="reference/tidymontage.html">tidymontage()</a></code>. Here four z-slices of one channel, with the slices as columns. All slices share one display range, so the dimmer slices really have less signal:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">stack</span> <span class="op">&lt;-</span> <span class="va">images</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"Airyscan"</span>, <span class="va">filepath</span><span class="op">)</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">stack</span> <span class="op">&lt;-</span> <span class="va">all_images</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"Airyscan"</span>, <span class="va">filepath</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">stack</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">channel</span> <span class="op">==</span> <span class="st">"Alexa Fluor 488"</span>, <span class="va">z</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">7</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -165,7 +182,7 @@
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">z</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-zslices.png" alt="" width="529"></p>
 <p>A single z-slice of all channels:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stack</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">z</span> <span class="op">==</span> <span class="fl">4</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -177,7 +194,7 @@
 <a class="anchor" aria-label="anchor" href="#project-with-summarise"></a>
 </h3>
 <p>A maximum projection is a <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code> per channel. The result is still lazy: <code>max of 7</code> is a recipe that is computed, plane by plane, only when the pixels are needed.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="va">stack</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>img <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">filepath</span>, <span class="va">channel</span>, <span class="va">color</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">projected</span></span>
@@ -188,11 +205,11 @@
 <span><span class="co">#&gt; 2 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Alexa Fluor 555 #FF0000 max of 7</span></span>
 <span><span class="co">#&gt; 3 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Alexa Fluor 488 #00FF33 max of 7</span></span>
 <span><span class="co">#&gt; 4 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Hoechst 33258   #0000FF max of 7</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span><span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">projected</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-project-montage.png" alt="" width="529"></p>
 <p>Projections can be restricted to part of the stack, just by filtering first:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stack</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">z</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fl">3</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>img <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">channel</span><span class="op">)</span></span>
@@ -204,7 +221,7 @@
 <span><span class="co">#&gt; 3 Alexa Fluor 488 max of 3</span></span>
 <span><span class="co">#&gt; 4 Hoechst 33258   max of 3</span></span></code></pre></div>
 <p><code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code> and <code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code> are available. Several projections side by side are just several summaries, and <code><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer()</a></code> turns them back into rows:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">projections</span> <span class="op">&lt;-</span> <span class="va">stack</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">channel</span> <span class="op">==</span> <span class="st">"Hoechst 33258"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">filepath</span>, <span class="va">channel</span>, <span class="va">color</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -216,7 +233,7 @@
 <span><span class="co">#&gt; 1 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Hoechst 33258 #0000FF max         max of 7</span></span>
 <span><span class="co">#&gt; 2 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Hoechst 33258 #0000FF mean       mean of 7</span></span>
 <span><span class="co">#&gt; 3 demo_images/DIV14Actin-01-Airyscan Processing-02.tif Hoechst 33258 #0000FF min         min of 7</span></span></code></pre></div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span><span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">projections</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">projection</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-compare-montage.png" alt="" width="529"></p>
 <p>All three projections are images of the same channel, so they share one display range: the minimum projection really is that dim. To stretch each one on its own, unlink them on purpose with <code>adjust_exposure(.by = c(channel, projection))</code>.</p>
@@ -224,19 +241,9 @@
 <div class="section level3">
 <h3 id="describe-the-experiment-with-mutate-and-joins">Describe the experiment with <code>mutate()</code> and joins<a class="anchor" aria-label="anchor" href="#describe-the-experiment-with-mutate-and-joins"></a>
 </h3>
-<p>Conditions, targets or anything else are ordinary columns. The mutant came from the file name above; the stained protein comes from a lookup table:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">targets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
-<span>  <span class="op">~</span><span class="va">channel</span>,          <span class="op">~</span><span class="va">target</span>,</span>
-<span>  <span class="st">"Cy3"</span>,             <span class="st">"HA-BCL-xL"</span>,</span>
-<span>  <span class="st">"Alexa Fluor 488"</span>, <span class="st">"eGFP-L6"</span>,</span>
-<span>  <span class="st">"DAPI"</span>,            <span class="st">"nuclei"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">cells</span> <span class="op">&lt;-</span> <span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">targets</span>, by <span class="op">=</span> <span class="st">"channel"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">cells</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">mutant</span>, <span class="va">channel</span>, <span class="va">target</span>, <span class="va">color</span>, <span class="va">img</span><span class="op">)</span></span>
+<p>Conditions, targets or anything else are ordinary columns. At the start, the mutant came from the file name with <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code>, and the stained protein from a lookup table with <code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join()</a></code>:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">mutant</span>, <span class="va">channel</span>, <span class="va">target</span>, <span class="va">color</span>, <span class="va">img</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 6 x 5</span></span>
 <span><span class="co">#&gt;   mutant channel         target    color      img</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;           &lt;chr&gt;     &lt;chr&gt;    &lt;img&gt;</span></span>
@@ -247,15 +254,15 @@
 <span><span class="co">#&gt; 5 L59A   Alexa Fluor 488 eGFP-L6   #00FF00 page 2</span></span>
 <span><span class="co">#&gt; 6 L59A   DAPI            nuclei    #FFFFFF page 3</span></span></code></pre></div>
 <p>Columns like <code>target</code> can be used in the montage right away:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">target</span> <span class="op">!=</span> <span class="st">"nuclei"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, y <span class="op">=</span> <span class="va">target</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-describe-montage.png" alt="" width="547"></p>
 <p>The <code>color</code> column holds the default colour of each image, so changing it is a <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code> as well. Nothing is re-read: colour is only used when images are drawn. (Within a montage, <code><a href="reference/adjust_colors.html">adjust_colors()</a></code> does the same.)</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">mutant</span> <span class="op">==</span> <span class="st">"I56A"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>color <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/case_match.html" class="external-link">case_match</a></span><span class="op">(</span><span class="va">channel</span>, <span class="st">"Cy3"</span> <span class="op">~</span> <span class="st">"#E69F00"</span>, <span class="st">"Alexa Fluor 488"</span> <span class="op">~</span> <span class="st">"#56B4E9"</span>, <span class="st">"DAPI"</span> <span class="op">~</span> <span class="st">"#FFFFFF"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -271,7 +278,7 @@
 <h3 id="things-that-are-refused">Things that are refused<a class="anchor" aria-label="anchor" href="#things-that-are-refused"></a>
 </h3>
 <p>Images only support operations that make sense for images:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># summing intensities across images is not a projection</span></span>
 <span><span class="va">stack</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>img <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">channel</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in `summarise()`:</span></span>
@@ -287,7 +294,7 @@
 <span><span class="co">#&gt; ! Images can't be sorted.</span></span>
 <span></span>
 <span><span class="co"># projecting images of different sizes (2024 x 2024 and 1796 x 1796 pixels)</span></span>
-<span><span class="va">images</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>img <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">channel_index</span><span class="op">)</span></span>
+<span><span class="va">all_images</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>img <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">channel_index</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in `summarise()`:</span></span>
 <span><span class="co">#&gt; i In argument: `img = max(img)`.</span></span>
 <span><span class="co">#&gt; i In group 1: `channel_index = 1`.</span></span>
@@ -299,14 +306,12 @@
 <h2 id="build-a-montage">Build a montage<a class="anchor" aria-label="anchor" href="#build-a-montage"></a>
 </h2>
 <p>Like <code>tidyplot()</code> in tidyplots, <code><a href="reference/tidymontage.html">tidymontage()</a></code> takes the mapping: columns mapped to <code>x</code> and <code>y</code> (here <code>mutant</code>) arrange blocks of panels, and the <strong>layout</strong> arranges the channels and views within them. The default grid puts the channels on the free axis:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-montage-grid.png" alt="" width="369"></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-2.png" alt="" width="547"></p>
 <p>From there on, <code>add_*()</code> and <code>adjust_*()</code> verbs decide everything about display: merges, colours, display ranges, crops, zooms and scale bars.</p>
@@ -314,23 +319,21 @@
 <h3 id="merges">Merges<a class="anchor" aria-label="anchor" href="#merges"></a>
 </h3>
 <p><code><a href="reference/add_merge.html">add_merge()</a></code> adds a merge of channels as a virtual channel. It takes its place in the layout like any other channel. Mapping <code>channel</code> (or a column determined by it, such as <code>target</code>) yourself overrides where the layout puts it:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">target</span>, y <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span>, name <span class="op">=</span> <span class="st">"merge"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-montage-merge.png" alt="" width="547"></p>
 <p>Channel names with spaces can be written in backticks, as above, or as strings: <code>add_merge("Cy3", "Alexa Fluor 488", "DAPI")</code> does the same. This holds for all verbs that take channels.</p>
 <p>Channels are blended additively, each with its own colour and linked display range. Member channels don’t need panels of their own, and several merges are possible:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mutant</span>, <span class="va">channel</span><span class="op">)</span>, channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"proteins"</span>, <span class="st">"all"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, name <span class="op">=</span> <span class="st">"proteins"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span>, name <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-montage-merge-only.png" alt="" width="529"></p>
 <p>Display ranges are <strong>linked per channel</strong> by default: both mutants share one range per channel, so their brightness can be compared. <code><a href="reference/adjust_exposure.html">adjust_exposure()</a></code> changes the percentiles or sets values, and <code><a href="reference/adjust_colors.html">adjust_colors()</a></code> overrides the colours from the metadata:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">montage</span> <span class="op">&lt;-</span> <span class="va">projected</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -344,9 +347,8 @@
 <h3 id="overlaps-where-channels-coincide">Overlaps: where channels coincide<a class="anchor" aria-label="anchor" href="#overlaps-where-channels-coincide"></a>
 </h3>
 <p><code><a href="reference/add_overlap.html">add_overlap()</a></code> adds a panel that is bright only where all of its channels are bright, in a single colour. It is the minimum of the channels’ display- scaled intensities, so it is as bright as the weakest channel and isn’t stretched again: a faint overlap looks faint.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"merge"</span>, <span class="st">"overlap"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_overlap.html">add_overlap</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, color <span class="op">=</span> <span class="st">"yellow"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -357,9 +359,8 @@
 <h3 id="black-channels-dark-signal-on-white">Black channels: dark signal on white<a class="anchor" aria-label="anchor" href="#black-channels-dark-signal-on-white"></a>
 </h3>
 <p>A channel coloured black is shown inverted: dark signal on a white background, with a thin frame. Merges always stay on black: there, black channels use their original colour from the metadata, and <code>colors</code> in <code><a href="reference/add_merge.html">add_merge()</a></code> colours members differently in the merge only. Here both proteins are black on their own, and the merge shows Cy3 in its original magenta and Alexa Fluor 488 in yellow:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cy3"</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="st">"merge"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>Cy3 <span class="op">=</span> <span class="st">"black"</span>, `Alexa Fluor 488` <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`Alexa Fluor 488` <span class="op">=</span> <span class="st">"yellow"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -370,9 +371,8 @@
 <h3 id="colormaps">Colormaps<a class="anchor" aria-label="anchor" href="#colormaps"></a>
 </h3>
 <p>Instead of a single colour, <code><a href="reference/lut.html">lut()</a></code> colours a channel with a colormap such as magma or viridis. Perceptually uniform maps show differences in intensity more faithfully, which helps with quantitative images. Overlaps can use a colormap too. Merges need single colours, so there, colormap channels use their original colour, like black channels do. The legend shows colormaps as colour bars, labelled with the display range:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cy3"</span>, <span class="st">"overlap"</span>, <span class="st">"merge"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>Cy3 <span class="op">=</span> <span class="fu"><a href="reference/lut.html">lut</a></span><span class="op">(</span><span class="st">"magma"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_overlap.html">add_overlap</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, color <span class="op">=</span> <span class="fu"><a href="reference/lut.html">lut</a></span><span class="op">(</span><span class="st">"viridis"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -380,8 +380,8 @@
 <span>  <span class="fu"><a href="reference/add_color_legend.html">add_color_legend</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-colormaps.png" alt="" width="369"></p>
 <p>Some maps, such as viridis, start at a colour instead of black, so the background is tinted. <code>black = TRUE</code> fades the map in from black over the lowest tenth of the display range and leaves the rest unchanged:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cells</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">images</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">channel</span> <span class="op">==</span> <span class="st">"Cy3"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -392,14 +392,17 @@
 <div class="section level3">
 <h3 id="where-crops-zooms-and-arrowheads-are-the-data">Where crops, zooms and arrowheads are: the data<a class="anchor" aria-label="anchor" href="#where-crops-zooms-and-arrowheads-are-the-data"></a>
 </h3>
-<p>Where a crop, a zoom or an arrowhead sits on each image is decided by looking at the images, not by the figure, so it is part of the <strong>data</strong>. <code><a href="reference/montage_data.html">montage_data()</a></code> holds the images and these marks, and <code><a href="reference/montage_gadget.html">montage_gadget()</a></code> places them with the mouse: on the first image (the master), add the crop and zooms and set their size, then move and turn them on every image. “Copy code” prints the code that builds the data, to paste into the script:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">cells</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/montage_gadget.html">montage_gadget</a></span><span class="op">(</span><span class="va">cell_data</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Data from montage_gadget(cell_data)</span></span>
-<span><span class="va">cell_data</span> <span class="op">&lt;-</span></span>
-<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">cells</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<p>Where a crop, a zoom or an arrowhead sits on each image is decided by looking at the images, not by the figure, so it is part of the <strong>data</strong>. <code><a href="reference/montage_data.html">montage_data()</a></code> holds the images and these marks, and <code><a href="reference/montage_gadget.html">montage_gadget()</a></code> places them with the mouse: on the first image (the master), draw the crop and the zooms by dragging open a rectangle, then move and rotate them on every image. “Copy code” prints the code that builds the data, to paste into the script:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">images</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/montage_gadget.html">montage_gadget</a></span><span class="op">(</span><span class="va">fig</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-gadget-crop.jpg" alt="The gadget with the Crop tool: the crop selected, with corner handles to scale it, a handle to rotate it, and its size below it." width="700"></p>
+<p>The Tool menu switches between the crop, the zooms and arrowheads; marks of the other tools are dimmed. A selected mark is moved by dragging it or with the arrow keys, and Backspace deletes it. Here the Zoom tool, with the selected zoom’s name on the left, and whether it rotates with the crop on this image:</p>
+<p><img src="reference/figures/README-gadget-zoom.jpg" alt="The gadget with the Zoom tool: one of three zooms selected, with its name and the option to rotate with the crop on the left, and the crop dimmed." width="700"></p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Data from montage_gadget(fig)</span></span>
+<span><span class="va">fig</span> <span class="op">&lt;-</span></span>
+<span>  <span class="fu"><a href="reference/montage_data.html">montage_data</a></span><span class="op">(</span><span class="va">images</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/mark_crop.html">mark_crop</a></span><span class="op">(</span><span class="st">"crop"</span>, width <span class="op">=</span> <span class="fl">60</span>, at <span class="op">=</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>    <span class="op">~</span><span class="va">file</span>,                                                             <span class="op">~</span><span class="va">x</span>,  <span class="op">~</span><span class="va">y</span>,</span>
 <span>    <span class="st">"Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif"</span>, <span class="fl">844</span>, <span class="fl">718</span>,</span>
@@ -415,7 +418,7 @@
 <span>    <span class="st">"Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif"</span>, <span class="fl">718</span>,  <span class="fl">988</span>,</span>
 <span>    <span class="st">"Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif"</span>, <span class="fl">934</span>, <span class="fl">1114</span></span>
 <span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/mark_crop.html">mark_zoom</a></span><span class="op">(</span><span class="st">"tilted"</span>, width <span class="op">=</span> <span class="fl">10</span>, height <span class="op">=</span> <span class="fl">25</span>, follow_crop <span class="op">=</span> <span class="cn">FALSE</span>, at <span class="op">=</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="reference/mark_crop.html">mark_zoom</a></span><span class="op">(</span><span class="st">"tilted"</span>, width <span class="op">=</span> <span class="fl">10</span>, height <span class="op">=</span> <span class="fl">25</span>, at <span class="op">=</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>    <span class="op">~</span><span class="va">file</span>,                                                             <span class="op">~</span><span class="va">x</span>,  <span class="op">~</span><span class="va">y</span>, <span class="op">~</span><span class="va">angle</span>,</span>
 <span>    <span class="st">"Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif"</span>, <span class="fl">898</span>, <span class="fl">718</span>,     <span class="fl">45</span>,</span>
 <span>    <span class="st">"Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif"</span>, <span class="fl">718</span>, <span class="fl">862</span>,    <span class="op">-</span><span class="fl">45</span></span>
@@ -427,11 +430,11 @@
 <span>    <span class="st">"Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif"</span>,  <span class="fl">736</span>, <span class="fl">898</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">cell_data</span></span>
+<span><span class="va">fig</span></span>
 <span><span class="co">#&gt; &lt;montage_data&gt; 6 images from 2 files, 3 channels</span></span>
 <span><span class="co">#&gt;   crop "crop": 60 x 60 um</span></span>
-<span><span class="co">#&gt;   zoom "zoom": 15 x 15 um, follows the crop's angle</span></span>
-<span><span class="co">#&gt;   zoom "zoom 2": 15 x 15 um, follows the crop's angle</span></span>
+<span><span class="co">#&gt;   zoom "zoom": 15 x 15 um, rotates with the crop</span></span>
+<span><span class="co">#&gt;   zoom "zoom 2": 15 x 15 um, rotates with the crop</span></span>
 <span><span class="co">#&gt;   zoom "tilted": 10 x 25 um</span></span>
 <span><span class="co">#&gt;   arrows "arrows": 3 arrowheads</span></span></code></pre></div>
 <p>Positions are the region’s center in pixels of the full image, counted from 0 as in Fiji, and sizes are in micrometres, so all panels share one magnification. Every image has every region, at the same size. The data holds one crop and any number of zooms; each zoom lies within the crop, and every region within its image. Open the gadget on the data again to change it.</p>
@@ -440,23 +443,23 @@
 <h3 id="crops-and-zooms">Crops and zooms<a class="anchor" aria-label="anchor" href="#crops-and-zooms"></a>
 </h3>
 <p>A figure shows the marks by name. <code><a href="reference/add_crop.html">add_crop()</a></code> shows the crop instead of the full image. <code><a href="reference/add_zoom.html">add_zoom()</a></code> adds a blow-up as a new <strong>view</strong>: panels of their own, which the grid places next to the main panels. A box marks the region on all main panels (<code>box = "merge"</code> limits it to the merges):</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-crop-zoom.png" alt="" width="547"></p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom"</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/preview_positions.html">preview_positions</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-3.png" alt="" width="553"></p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -467,23 +470,23 @@
 <span><span class="co">#&gt; i Percentiles from 2 images sharing its display range.</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-4.png" alt="" width="547"></p>
 <p>Display ranges are computed from the full images, so cropping doesn’t change brightness. Map <code>view</code> yourself to put views elsewhere, and choose levels as usual:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, y <span class="op">=</span> <span class="va">view</span>, channel <span class="op">=</span> <span class="st">"merge"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom"</span>, width <span class="op">=</span> <span class="fl">20</span>, height <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-zoom-rows.png" alt="" width="547"></p>
 <p>Rows and columns can differ in shape: all panels in a row share a height and all panels in a column a width. So zooms can be flat strips, on rows of their own below the crops:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">channel</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mutant</span>, <span class="va">view</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom"</span>, height <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-zoom-strips.png" alt="" width="564"></p>
 <p>Call <code><a href="reference/add_zoom.html">add_zoom()</a></code> again for more zooms. With two or more, each zoom gets a number in the order they are added, shown in the top-left corner of its boxes and its panels:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">view</span>, y <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="st">"merge"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -491,9 +494,9 @@
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom 2"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-zoom-numbered.png" alt="" width="547"></p>
 <p>Sizes and angles in the data can be overridden in the figure, for all images at once, which is handy while trying things out: <code>add_crop(width = 40)</code> keeps each image’s center.</p>
-<p>Crops and zooms can be rotated, for structures that run at an angle. The angle is the one Fiji reports for a line drawn along the structure, in degrees counterclockwise, and can differ between images; in the gadget, turn a region with the handle at the end of its direction line. The panels show the rotated regions upright. Zooms turn with the crop, so their boxes sit square in it. Here, the crop is marked again with angles:</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rotated</span> <span class="op">&lt;-</span> <span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<p>Crops and zooms can be rotated, for structures that run at an angle. The angle is the one Fiji reports for a line drawn along the structure, in degrees counterclockwise, and can differ between images; in the gadget, rotate a region with the handle at the end of its direction line. The panels show the rotated regions upright. A zoom without an angle rotates with the crop, so its box sits square in it. Here, the crop is marked again with angles:</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rotated</span> <span class="op">&lt;-</span> <span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/mark_crop.html">mark_crop</a></span><span class="op">(</span><span class="st">"crop"</span>, width <span class="op">=</span> <span class="fl">60</span>, at <span class="op">=</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html" class="external-link">tribble</a></span><span class="op">(</span></span>
 <span>    <span class="op">~</span><span class="va">file</span>,                                                             <span class="op">~</span><span class="va">x</span>,  <span class="op">~</span><span class="va">y</span>, <span class="op">~</span><span class="va">angle</span>,</span>
 <span>    <span class="st">"Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif"</span>, <span class="fl">844</span>, <span class="fl">718</span>,     <span class="fl">30</span>,</span>
@@ -506,9 +509,9 @@
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_zoom.html">add_zoom</a></span><span class="op">(</span><span class="st">"zoom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-rotated.png" alt="" width="547"></p>
-<p>A zoom marked with <code>follow_crop = FALSE</code> has angles of its own, such as <code>"tilted"</code> above:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<p>A zoom marked with angles has angles of its own, such as <code>"tilted"</code> above. This is decided per image: where a zoom’s angle is <code>NA</code>, it rotates with the crop on that image.</p>
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">view</span>, y <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="st">"merge"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -519,8 +522,8 @@
 <h3 id="smoothing-zooms">Smoothing zooms<a class="anchor" aria-label="anchor" href="#smoothing-zooms"></a>
 </h3>
 <p>Strongly enlarged zooms show pixel noise. <code><a href="reference/add_blur.html">add_blur()</a></code> smooths the chosen views or channels with a Gaussian filter, like <em>Gaussian Blur</em> in Fiji, and treats every condition alike. Display ranges still come from the raw images. A blur changes pixel values, so report it in the methods; it is part of the printed recipe:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">view</span>, y <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="st">"merge"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -532,8 +535,8 @@
 <h3 id="arrowheads">Arrowheads<a class="anchor" aria-label="anchor" href="#arrowheads"></a>
 </h3>
 <p><code><a href="reference/add_arrows.html">add_arrows()</a></code> points at locations with arrowheads, marked in the data (the gadget’s Arrows tool, or <code><a href="reference/mark_arrows.html">mark_arrows()</a></code>). An arrowhead belongs to an image, not to a channel: it is drawn at the same place in every panel of that image, merges included, and in zooms wherever its tip is inside. Arrowheads are white on dark panels and black on light ones:</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cy3"</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="st">"merge"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>`Alexa Fluor 488` <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -544,8 +547,8 @@
 <h3 id="finding-exposure-and-positions">Finding exposure and positions<a class="anchor" aria-label="anchor" href="#finding-exposure-and-positions"></a>
 </h3>
 <p>Two previews help to check settings before fine-tuning them. <code><a href="reference/preview_exposure.html">preview_exposure()</a></code> shows one image of a channel with 25 combinations of display ranges, ordered by how the image looks: brighter to the right (lower <code>max</code>), darker background downwards (higher <code>min</code>). The current setting is outlined. The percentiles come from all images of the channel, as in the montage:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">montage_cz</span> <span class="op">&lt;-</span> <span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">montage_cz</span> <span class="op">&lt;-</span> <span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -558,7 +561,7 @@
 <span><span class="co">#&gt; i Percentiles from 2 images sharing its display range.</span></span></code></pre></div>
 <p><img src="reference/figures/README-preview-exposure.png" alt="" width="547"></p>
 <p><code><a href="reference/preview_positions.html">preview_positions()</a></code> shows the full images with pixel axes, as the marks in the data use them, with the montage’s crop and zoom outlined. To move them, open <code><a href="reference/montage_gadget.html">montage_gadget()</a></code>:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">montage_cz</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/preview_positions.html">preview_positions</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-preview-positions.png" alt="" width="553"></p>
@@ -567,8 +570,8 @@
 <h3 id="hero-layout">Hero layout<a class="anchor" aria-label="anchor" href="#hero-layout"></a>
 </h3>
 <p>Layouts work like themes: the same montage with <code>layout = "hero"</code> shows one big panel per block, by default the merge of the crop, next to the single channels of the zoom, labelled outside the images. Nothing else changes:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="st">"hero"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -576,8 +579,8 @@
 <span>  <span class="fu"><a href="reference/add_scale_bar.html">add_scale_bar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-hero.png" alt="" width="558"></p>
 <p><code><a href="reference/layouts.html">layout_hero()</a></code> moves the small panels to the <code>"bottom"</code> or <code>"left"</code>, <code>labels = FALSE</code> removes their labels, and <code><a href="reference/panel.html">panel()</a></code> chooses other hero or side panels:</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -586,8 +589,8 @@
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/add_color_legend.html">add_color_legend</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-hero-bottom.png" alt="" width="529"></p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, side <span class="op">=</span> <span class="fu"><a href="reference/panel.html">panel</a></span><span class="op">(</span>channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cy3"</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="st">"merge"</span><span class="op">)</span>, view <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zoom"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -595,8 +598,8 @@
 <span>  <span class="fu"><a href="reference/add_scale_bar.html">add_scale_bar</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-5.png" alt="" width="529"></p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, side <span class="op">=</span> <span class="fu"><a href="reference/panel.html">panel</a></span><span class="op">(</span>channel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cy3"</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="st">"merge"</span><span class="op">)</span>, view <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zoom"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span>, colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -604,8 +607,8 @@
 <span>  <span class="fu"><a href="reference/add_scale_bar.html">add_scale_bar</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#000000"</span>, Cy3 <span class="op">=</span> <span class="st">"#000000"</span>, `Alexa Fluor 488` <span class="op">=</span> <span class="st">"#000000"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-6.png" alt="" width="529"></p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span>, colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -613,8 +616,8 @@
 <span>  <span class="fu"><a href="reference/add_scale_bar.html">add_scale_bar</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#000000"</span>, Cy3 <span class="op">=</span> <span class="st">"#000000"</span>, `Alexa Fluor 488` <span class="op">=</span> <span class="st">"#000000"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-7.png" alt="" width="529"></p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span>, colors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -623,8 +626,8 @@
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#000000"</span>, Cy3 <span class="op">=</span> <span class="st">"#000000"</span>, `Alexa Fluor 488` <span class="op">=</span> <span class="st">"#000000"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-8.png" alt="" width="547"></p>
 <p>Side panels can have another shape than the hero. With <code>stack = TRUE</code>, they are stacked: below the hero, each strip is as wide as the hero, for example a flat zoom of each channel under a big merge:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"right"</span>, stack <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -634,8 +637,8 @@
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/add_color_legend.html">add_color_legend</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-9.png" alt="" width="604"></p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -645,8 +648,8 @@
 <span>  <span class="fu"><a href="reference/adjust_colors.html">adjust_colors</a></span><span class="op">(</span>DAPI <span class="op">=</span> <span class="st">"#F1CD36"</span><span class="op">)</span> <span class="op">|&gt;</span> </span>
 <span>  <span class="fu"><a href="reference/add_color_legend.html">add_color_legend</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-unnamed-chunk-10.png" alt="" width="357"></p>
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, stack <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -661,8 +664,8 @@
 <h3 id="colour-legend">Colour legend<a class="anchor" aria-label="anchor" href="#colour-legend"></a>
 </h3>
 <p><code><a href="reference/add_color_legend.html">add_color_legend()</a></code> explains the colours, like a ggplot2 legend: a swatch and the name of each channel shown, including the members of merges. In a hero layout, it can replace the labels of the small panels. It goes at the bottom (the default), on top or on the right, outside the panels, so the montage grows and the panels keep their size:</p>
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -675,8 +678,8 @@
 <h3 id="show-what-was-stained-renaming-channels-and-views">Show what was stained: renaming channels and views<a class="anchor" aria-label="anchor" href="#show-what-was-stained-renaming-channels-and-views"></a>
 </h3>
 <p>Channels carry the fluorophore names from the microscope metadata, which is practical in code. The figure should show what was stained. <code><a href="reference/rename_channels.html">rename_channels()</a></code> changes the names shown in headers, side panel labels and the legend, and <code><a href="reference/rename_channels.html">rename_views()</a></code> does the same for views. All other steps keep using the original names, wherever the renames sit in the pipe:</p>
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, layout <span class="op">=</span> <span class="fu"><a href="reference/layouts.html">layout_hero</a></span><span class="op">(</span>position <span class="op">=</span> <span class="st">"bottom"</span>, labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="st">"Alexa Fluor 488"</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -691,8 +694,8 @@
 </h3>
 <p><code><a href="reference/add_scale_bar.html">add_scale_bar()</a></code> draws one scale bar per view, in its bottom-right panel; all panels of a view share one magnification, so one bar is enough. Without a length, a round length of about a fifth of the panel is chosen. Scale bars need a known pixel size.</p>
 <p>Row and column headers name the mapped levels. When several dimensions share an axis, the headers are nested; <code><a href="reference/adjust_headers.html">adjust_headers()</a></code> hides or restyles them:</p>
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_merge.html">add_merge</a></span><span class="op">(</span><span class="va">Cy3</span>, <span class="va">`Alexa Fluor 488`</span>, <span class="va">DAPI</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_crop.html">add_crop</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -704,7 +707,7 @@
 <h3 id="recipes-and-exact-sizes">Recipes and exact sizes<a class="anchor" aria-label="anchor" href="#recipes-and-exact-sizes"></a>
 </h3>
 <p>The montage keeps its recipe, and <code><a href="reference/get_panels.html">get_panels()</a></code> shows the layout in mm without reading any pixels:</p>
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">montage</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;tidymontage&gt; 4 images from 1 file, 4 channels</span></span>
 <span><span class="co">#&gt; tidymontage(data, width = 140, height = 140)</span></span>
@@ -723,7 +726,7 @@
 <span><span class="co">#&gt; 5     5     1 merge   full  113.   4.69 140    31.9 TRUE  FALSE   black            1    2024       1</span></span>
 <span><span class="co">#&gt; # i 2 more variables: px_ymax &lt;dbl&gt;, angle &lt;dbl&gt;</span></span></code></pre></div>
 <p>Like plots in tidyplots, montages have a <strong>fixed physical size</strong>: by default, the panels and gaps (without headers) fit into a box of 90 x 90 mm, keeping the shape of the panels. Set the size in <code><a href="reference/tidymontage.html">tidymontage()</a></code> or later with <code><a href="reference/adjust_size.html">adjust_size()</a></code>; <code>NA</code> leaves one side free. <code><a href="reference/tidymontage_options.html">tidymontage_options()</a></code> changes the default for all montages of a session; this README uses <code>tidymontage_options(width = 140, height = 140)</code>. Printing and saving use the same size, so the figure looks the same on screen and in the file:</p>
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">montage</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/adjust_size.html">adjust_size</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">180</span>, height <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/save_montage.html">save_montage</a></span><span class="op">(</span><span class="st">"figure.pdf"</span><span class="op">)</span></span>
@@ -733,16 +736,16 @@
 <h3 id="the-layout-explains-itself">The layout explains itself<a class="anchor" aria-label="anchor" href="#the-layout-explains-itself"></a>
 </h3>
 <p>Every panel must show exactly one image, and the montage says so when it doesn’t:</p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># two mutants, but only channels are mapped</span></span>
-<span><span class="va">cell_data</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">channel</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/get_panels.html">get_panels</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">fig</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">channel</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/get_panels.html">get_panels</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error in `get_panels()`:</span></span>
 <span><span class="co">#&gt; ! 2 images would share one panel (channel = Cy3).</span></span>
 <span><span class="co">#&gt; i Each panel shows one image. Summarise z-slices or time points first, e.g. `summarise(img =</span></span>
 <span><span class="co">#&gt;   max(img), .by = ...)`, or map another column such as filepath to `x` or `y`.</span></span>
 <span></span>
 <span><span class="co"># levels can be chosen and ordered</span></span>
-<span><span class="va">cell_data</span> <span class="op">|&gt;</span></span>
+<span><span class="va">fig</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mutant</span>, channel <span class="op">=</span> <span class="st">"DAPI"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/get_panels.html">get_panels</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 2 x 17</span></span>
@@ -753,7 +756,7 @@
 <span><span class="co">#&gt; # i 3 more variables: px_ymin &lt;dbl&gt;, px_ymax &lt;dbl&gt;, angle &lt;dbl&gt;</span></span>
 <span></span>
 <span><span class="co"># unlinking display ranges across channels is possible, but flagged</span></span>
-<span><span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span><span class="va">cell_data</span>, x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/adjust_exposure.html">adjust_exposure</a></span><span class="op">(</span>.by <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/tidymontage.html">tidymontage</a></span><span class="op">(</span><span class="va">fig</span>, x <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/adjust_exposure.html">adjust_exposure</a></span><span class="op">(</span>.by <span class="op">=</span> <span class="va">mutant</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: A display range is shared by several channels.</span></span>
 <span><span class="co">#&gt; i Display ranges are usually linked per channel: include channel in `.by` of `adjust_exposure()`.</span></span></code></pre></div>
 <p><img src="reference/figures/README-layout-errors.png" alt="" width="369"></p>

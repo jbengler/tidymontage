@@ -34,35 +34,63 @@ tidymontage reads TIFF and OME-TIFF. Convert files in microscope formats
 in](https://jbengler.github.io/tidymontage/articles/getting-images-in.html)
 shows how, file by file or with a macro for whole folders.
 
+### How an analysis starts
+
+Every analysis starts the same way: read the images and describe the
+experiment with dplyr, wrap them in
+[`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md),
+and mark where the crop, the zooms and the arrowheads go with
+[`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md):
+
+``` r
+
+library(tidymontage)
+library(dplyr)
+library(tidyr)
+
+targets <- tribble(
+  ~channel,          ~target,
+  "Cy3",             "HA-BCL-xL",
+  "Alexa Fluor 488", "eGFP-L6",
+  "DAPI",            "nuclei"
+)
+
+images <- read_images(list.files("demo_images", "\\.ome\\.tif$", full.names = TRUE)) |>
+  mutate(mutant = if_else(grepl("I56A", filepath), "I56A", "L59A")) |>
+  left_join(targets, by = "channel")
+
+fig <- montage_data(images)
+```
+
+``` r
+
+montage_gadget(fig)
+```
+
+- `images` is a tibble with **one row per image**. The experiment is
+  described in ordinary columns: here the mutant, taken from the file
+  name, and the stained protein, joined from a lookup table by channel
+  (see [The data model](#the-data-model)).
+- `fig` is the data of the figure: the images, and where the crop, the
+  zooms and the arrowheads are on each of them.
+- [`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md)
+  opens the images to place these marks with the mouse. “Copy code”
+  prints the code that builds `fig` with its marks; paste it over
+  `fig <- montage_data(images)`, so the script stays the record of where
+  everything is (see [Where crops, zooms and arrowheads
+  are](#where-crops-zooms-and-arrowheads-are-the-data)).
+
+Every figure then starts from `fig`.
+
 ### A first montage
 
-Read the images, describe the experiment with dplyr, wrap them in
-[`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md)
-and hand them to
-[`tidymontage()`](https://jbengler.github.io/tidymontage/reference/tidymontage.md).
 Here two cells, one per mutant, become one column each, with their
 channels as rows. Display ranges are **linked per channel**, so the
 brightness of both mutants can be compared:
 
 ``` r
 
-library(tidymontage)
-library(dplyr)
-#> 
-#> Attache Paket: 'dplyr'
-#> Die folgenden Objekte sind maskiert von 'package:stats':
-#> 
-#>     filter, lag
-#> Die folgenden Objekte sind maskiert von 'package:base':
-#> 
-#>     intersect, setdiff, setequal, union
-library(tidyr)
-
-cells <- read_images(list.files("demo_images", "\\.ome\\.tif$", full.names = TRUE)) |>
-  mutate(mutant = if_else(grepl("I56A", filepath), "I56A", "L59A"))
-
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = mutant)
 ```
 
@@ -85,8 +113,8 @@ point. Colours are only applied when a montage is drawn.
 
 ``` r
 
-images <- read_images("demo_images")
-images
+all_images <- read_images("demo_images")
+all_images
 #> # A tibble: 34 x 20
 #>    filepath  series channel_index channel     z     t     img color channel_name fluor size_x size_y
 #>    <chr>      <int>         <int> <chr>   <int> <int>   <img> <chr> <chr>        <chr>  <int>  <int>
@@ -110,7 +138,7 @@ come from?
 
 ``` r
 
-images |>
+all_images |>
   count(file = basename(filepath), meta_source, pixel_size_source, name = "images")
 #> # A tibble: 3 x 4
 #>   file                                                          meta_source pixel_size_source images
@@ -125,7 +153,7 @@ microscope metadata:
 
 ``` r
 
-images |>
+all_images |>
   filter(grepl("Airyscan", filepath), z == 1) |>
   select(channel, channel_name, color, size_x, size_z, pixel_size, z_step)
 #> # A tibble: 4 x 7
@@ -147,7 +175,7 @@ signal:
 
 ``` r
 
-stack <- images |> filter(grepl("Airyscan", filepath))
+stack <- all_images |> filter(grepl("Airyscan", filepath))
 
 stack |>
   filter(channel == "Alexa Fluor 488", z %in% c(1, 3, 5, 7)) |>
@@ -250,23 +278,15 @@ each one on its own, unlink them on purpose with
 
 ### Describe the experiment with `mutate()` and joins
 
-Conditions, targets or anything else are ordinary columns. The mutant
-came from the file name above; the stained protein comes from a lookup
-table:
+Conditions, targets or anything else are ordinary columns. At the start,
+the mutant came from the file name with
+[`mutate()`](https://dplyr.tidyverse.org/reference/mutate.html), and the
+stained protein from a lookup table with
+[`left_join()`](https://dplyr.tidyverse.org/reference/mutate-joins.html):
 
 ``` r
 
-targets <- tribble(
-  ~channel,          ~target,
-  "Cy3",             "HA-BCL-xL",
-  "Alexa Fluor 488", "eGFP-L6",
-  "DAPI",            "nuclei"
-)
-
-cells <- cells |>
-  left_join(targets, by = "channel")
-
-cells |> select(mutant, channel, target, color, img)
+images |> select(mutant, channel, target, color, img)
 #> # A tibble: 6 x 5
 #>   mutant channel         target    color      img
 #>   <chr>  <chr>           <chr>     <chr>    <img>
@@ -282,7 +302,7 @@ Columns like `target` can be used in the montage right away:
 
 ``` r
 
-cells |>
+images |>
   filter(target != "nuclei") |>
   montage_data() |>
   tidymontage(x = mutant, y = target)
@@ -299,7 +319,7 @@ does the same.)
 
 ``` r
 
-cells |>
+images |>
   filter(mutant == "I56A") |>
   mutate(color = case_match(channel, "Cy3" ~ "#E69F00", "Alexa Fluor 488" ~ "#56B4E9", "DAPI" ~ "#FFFFFF")) |>
   montage_data() |>
@@ -334,7 +354,7 @@ stack |> arrange(img)
 #> ! Images can't be sorted.
 
 # projecting images of different sizes (2024 x 2024 and 1796 x 1796 pixels)
-images |> summarise(img = max(img), .by = channel_index)
+all_images |> summarise(img = max(img), .by = channel_index)
 #> Error in `summarise()`:
 #> i In argument: `img = max(img)`.
 #> i In group 1: `channel_index = 1`.
@@ -352,8 +372,7 @@ within them. The default grid puts the channels on the free axis:
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = mutant)
 ```
 
@@ -361,8 +380,7 @@ cells |>
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(y = mutant)
 ```
 
@@ -380,8 +398,7 @@ by it, such as `target`) yourself overrides where the layout puts it:
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = target, y = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, name = "merge")
 ```
@@ -398,8 +415,7 @@ several merges are possible:
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = c(mutant, channel), channel = c("proteins", "all")) |>
   add_merge(Cy3, `Alexa Fluor 488`, name = "proteins") |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, name = "all")
@@ -437,8 +453,7 @@ stretched again: a faint overlap looks faint.
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = mutant, channel = c("merge", "overlap")) |>
   add_merge(Cy3, `Alexa Fluor 488`) |>
   add_overlap(Cy3, `Alexa Fluor 488`, color = "yellow") |>
@@ -459,8 +474,7 @@ Alexa Fluor 488 in yellow:
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = mutant, channel = c("Cy3", "Alexa Fluor 488", "merge")) |>
   adjust_colors(Cy3 = "black", `Alexa Fluor 488` = "black") |>
   add_merge(Cy3, `Alexa Fluor 488`, colors = c(`Alexa Fluor 488` = "yellow")) |>
@@ -482,8 +496,7 @@ labelled with the display range:
 
 ``` r
 
-cells |>
-  montage_data() |>
+fig |>
   tidymontage(x = mutant, channel = c("Cy3", "overlap", "merge")) |>
   adjust_colors(Cy3 = lut("magma")) |>
   add_overlap(Cy3, `Alexa Fluor 488`, color = lut("viridis")) |>
@@ -499,7 +512,7 @@ the lowest tenth of the display range and leaves the rest unchanged:
 
 ``` r
 
-cells |>
+images |>
   filter(channel == "Cy3") |>
   montage_data() |>
   tidymontage(x = mutant) |>
@@ -516,22 +529,36 @@ looking at the images, not by the figure, so it is part of the **data**.
 [`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md)
 holds the images and these marks, and
 [`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md)
-places them with the mouse: on the first image (the master), add the
-crop and zooms and set their size, then move and turn them on every
-image. “Copy code” prints the code that builds the data, to paste into
-the script:
+places them with the mouse: on the first image (the master), draw the
+crop and the zooms by dragging open a rectangle, then move and rotate
+them on every image. “Copy code” prints the code that builds the data,
+to paste into the script:
 
 ``` r
 
-cell_data <- montage_data(cells)
-montage_gadget(cell_data)
+fig <- montage_data(images)
+montage_gadget(fig)
 ```
 
+![The gadget with the Crop tool: the crop selected, with corner handles
+to scale it, a handle to rotate it, and its size below
+it.](reference/figures/README-gadget-crop.jpg)
+
+The Tool menu switches between the crop, the zooms and arrowheads; marks
+of the other tools are dimmed. A selected mark is moved by dragging it
+or with the arrow keys, and Backspace deletes it. Here the Zoom tool,
+with the selected zoom’s name on the left, and whether it rotates with
+the crop on this image:
+
+![The gadget with the Zoom tool: one of three zooms selected, with its
+name and the option to rotate with the crop on the left, and the crop
+dimmed.](reference/figures/README-gadget-zoom.jpg)
+
 ``` r
 
-# Data from montage_gadget(cell_data)
-cell_data <-
-  montage_data(cells) |>
+# Data from montage_gadget(fig)
+fig <-
+  montage_data(images) |>
   mark_crop("crop", width = 60, at = tibble::tribble(
     ~file,                                                             ~x,  ~y,
     "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 844, 718,
@@ -547,7 +574,7 @@ cell_data <-
     "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 718,  988,
     "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 934, 1114
   )) |>
-  mark_zoom("tilted", width = 10, height = 25, follow_crop = FALSE, at = tibble::tribble(
+  mark_zoom("tilted", width = 10, height = 25, at = tibble::tribble(
     ~file,                                                             ~x,  ~y, ~angle,
     "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 898, 718,     45,
     "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 718, 862,    -45
@@ -559,11 +586,11 @@ cell_data <-
     "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif",  736, 898
   ))
 
-cell_data
+fig
 #> <montage_data> 6 images from 2 files, 3 channels
 #>   crop "crop": 60 x 60 um
-#>   zoom "zoom": 15 x 15 um, follows the crop's angle
-#>   zoom "zoom 2": 15 x 15 um, follows the crop's angle
+#>   zoom "zoom": 15 x 15 um, rotates with the crop
+#>   zoom "zoom 2": 15 x 15 um, rotates with the crop
 #>   zoom "tilted": 10 x 25 um
 #>   arrows "arrows": 3 arrowheads
 ```
@@ -587,7 +614,7 @@ panels (`box = "merge"` limits it to the merges):
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -598,7 +625,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -610,7 +637,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -629,7 +656,7 @@ choose levels as usual:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, y = view, channel = "merge") |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_zoom("zoom", width = 20, height = 20)
@@ -643,7 +670,7 @@ of their own below the crops:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = channel, y = c(mutant, view)) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -660,7 +687,7 @@ panels:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = view, y = mutant, channel = "merge") |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -677,14 +704,14 @@ images at once, which is handy while trying things out:
 Crops and zooms can be rotated, for structures that run at an angle. The
 angle is the one Fiji reports for a line drawn along the structure, in
 degrees counterclockwise, and can differ between images; in the gadget,
-turn a region with the handle at the end of its direction line. The
-panels show the rotated regions upright. Zooms turn with the crop, so
-their boxes sit square in it. Here, the crop is marked again with
-angles:
+rotate a region with the handle at the end of its direction line. The
+panels show the rotated regions upright. A zoom without an angle rotates
+with the crop, so its box sits square in it. Here, the crop is marked
+again with angles:
 
 ``` r
 
-rotated <- cell_data |>
+rotated <- fig |>
   mark_crop("crop", width = 60, at = tibble::tribble(
     ~file,                                                             ~x,  ~y, ~angle,
     "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 844, 718,     30,
@@ -700,12 +727,13 @@ rotated |>
 
 ![](reference/figures/README-rotated.png)
 
-A zoom marked with `follow_crop = FALSE` has angles of its own, such as
-`"tilted"` above:
+A zoom marked with angles has angles of its own, such as `"tilted"`
+above. This is decided per image: where a zoom’s angle is `NA`, it
+rotates with the crop on that image.
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = view, y = mutant, channel = "merge") |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -725,7 +753,7 @@ report it in the methods; it is part of the printed recipe:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = view, y = mutant, channel = "merge") |>
   add_merge(Cy3, "Alexa Fluor 488", DAPI) |>
   add_crop() |>
@@ -748,7 +776,7 @@ black on light ones:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, channel = c("Cy3", "Alexa Fluor 488", "merge")) |>
   adjust_colors(`Alexa Fluor 488` = "black") |>
   add_merge(Cy3, `Alexa Fluor 488`) |>
@@ -769,7 +797,7 @@ montage:
 
 ``` r
 
-montage_cz <- cell_data |>
+montage_cz <- fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -806,7 +834,7 @@ changes:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = "hero") |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -824,7 +852,7 @@ chooses other hero or side panels:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", labels = FALSE)) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -838,7 +866,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", side = panel(channel = c("Cy3", "Alexa Fluor 488", "merge"), view = c("zoom")))) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -851,7 +879,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", side = panel(channel = c("Cy3", "Alexa Fluor 488", "merge"), view = c("zoom")))) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, colors = c(DAPI = "#F1CD36")) |>
   add_crop() |>
@@ -864,7 +892,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom")) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, colors = c(DAPI = "#F1CD36")) |>
   add_crop() |>
@@ -877,7 +905,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI, colors = c(DAPI = "#F1CD36")) |>
   add_crop() |>
@@ -894,7 +922,7 @@ example a flat zoom of each channel under a big merge:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "right", stack = TRUE)) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -909,7 +937,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -924,7 +952,7 @@ cell_data |>
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", stack = TRUE)) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -948,7 +976,7 @@ montage grows and the panels keep their size:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", labels = FALSE)) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -972,7 +1000,7 @@ wherever the renames sit in the pipe:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant, layout = layout_hero(position = "bottom", labels = FALSE)) |>
   add_merge(Cy3, "Alexa Fluor 488", DAPI) |>
   add_crop() |>
@@ -999,7 +1027,7 @@ hides or restyles them:
 
 ``` r
 
-cell_data |>
+fig |>
   tidymontage(x = mutant) |>
   add_merge(Cy3, `Alexa Fluor 488`, DAPI) |>
   add_crop() |>
@@ -1065,14 +1093,14 @@ doesn’t:
 ``` r
 
 # two mutants, but only channels are mapped
-cell_data |> tidymontage(x = channel) |> get_panels()
+fig |> tidymontage(x = channel) |> get_panels()
 #> Error in `get_panels()`:
 #> ! 2 images would share one panel (channel = Cy3).
 #> i Each panel shows one image. Summarise z-slices or time points first, e.g. `summarise(img =
 #>   max(img), .by = ...)`, or map another column such as filepath to `x` or `y`.
 
 # levels can be chosen and ordered
-cell_data |>
+fig |>
   tidymontage(x = mutant, channel = "DAPI") |>
   get_panels()
 #> # A tibble: 2 x 17
@@ -1083,7 +1111,7 @@ cell_data |>
 #> # i 3 more variables: px_ymin <dbl>, px_ymax <dbl>, angle <dbl>
 
 # unlinking display ranges across channels is possible, but flagged
-tidymontage(cell_data, x = mutant) |> adjust_exposure(.by = mutant)
+tidymontage(fig, x = mutant) |> adjust_exposure(.by = mutant)
 #> Warning: A display range is shared by several channels.
 #> i Display ranges are usually linked per channel: include channel in `.by` of `adjust_exposure()`.
 ```

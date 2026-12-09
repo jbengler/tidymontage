@@ -49,10 +49,9 @@ add_zoom(
 - angle:
 
   Rotation in degrees, counterclockwise, overriding the data's angles
-  for all images. `NULL` (the default) keeps the data's: the angle of
-  the crop for a zoom that follows it
-  ([`mark_zoom()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)),
-  otherwise its own.
+  for all images. `NULL` (the default) keeps the data's: on each image,
+  the zoom's own angle, or the crop's where the zoom has none
+  ([`mark_zoom()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)).
 
 - box:
 
