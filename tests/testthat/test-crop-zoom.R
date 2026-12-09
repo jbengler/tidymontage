@@ -143,11 +143,28 @@ test_that("zoom boxes mark the region on the main panels", {
   expect_null(space(m_none)$boxes)
 })
 
-test_that("zooms outside the crop get no box, with a warning", {
+test_that("zooms reaching beyond the crop are an error", {
   m <- tidymontage(local_montage_images()) |>
     add_crop(width = 0.4, center = c(0.3, 0.5)) |>
     add_zoom(width = 0.2, center = c(0.9, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
-  expect_warning(get_panels(m), "lies outside")
+  expect_error(get_panels(m), "reaches beyond the \"crop\" view")
+  # also with box = "none", and when only partly outside
+  m2 <- tidymontage(local_montage_images()) |>
+    add_crop(width = 0.4, center = c(0.3, 0.5)) |>
+    add_zoom(width = 0.2, center = c(0.45, 0.5), box = "none") |> adjust_layout(x = c(view, condition), y = channel)
+  expect_error(get_panels(m2), "reaches beyond")
+})
+
+test_that("zooms within a rotated crop pass, rotated ones sticking out fail", {
+  images <- local_montage_images()
+  m <- tidymontage(images) |>
+    add_crop(width = 0.4, center = c(0.5, 0.5), angle = 30) |>
+    add_zoom(width = 0.2, center = c(0.5, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
+  expect_no_error(get_panels(m))
+  m2 <- tidymontage(images) |>
+    add_crop(width = 0.4, center = c(0.5, 0.5)) |>
+    add_zoom(width = 0.38, center = c(0.5, 0.5), angle = 45) |> adjust_layout(x = c(view, condition), y = channel)
+  expect_error(get_panels(m2), "reaches beyond")
 })
 
 test_that("crops and zooms of different shapes line up in rows and columns", {

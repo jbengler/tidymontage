@@ -12,13 +12,34 @@ montage_regions <- function(space, images, views, call = rlang::caller_env()) {
   first_source <- vapply(panels$.sources, `[`, integer(1), 1)
   nodes <- lapply(vctrs::vec_data(images$img[first_source]), `[[`, "node")
   shifted <- character()
+  outside <- list()
   regions <- lapply(seq_len(nrow(panels)), function(i) {
     view <- views[[panels$view[i]]]
     row <- space$data[panels$.row[i], , drop = FALSE]
     r <- view_region(view, row, nodes[[i]], call)
     if (isTRUE(attr(r, "shifted"))) shifted <<- c(shifted, panel_where(row))
+    if (!isTRUE(view$main) && !is.null(views[[1]]$width)) {
+      crop <- view_region(views[[1]], row, nodes[[i]], call)
+      if (!region_within(r, crop)) {
+        where <- if ("filepath" %in% names(row)) as.character(row$filepath) else panel_where(row)
+        outside[[view$name]] <<- unique(c(outside[[view$name]], where))
+      }
+    }
     r
   })
+  if (length(outside) > 0) {
+    main <- views[[1]]$name
+    zoom <- names(outside)[1]
+    where <- outside[[1]]
+    cli::cli_abort(
+      c(
+        "The zoom {.val {zoom}} reaches beyond the {.val {main}} view.",
+        "x" = "Affected: {.file {where}}.",
+        "i" = "Move its center or make it smaller, or make the {.val {main}} view larger."
+      ),
+      call = call
+    )
+  }
   if (length(shifted) > 0) {
     cli::cli_warn(
       c(
@@ -133,6 +154,20 @@ view_angle <- function(view, row, call) {
   a %% 360
 }
 
+# Whether region r lies within region `outer` (both may be rotated): all
+# corners of r, in the frame of `outer`, fall inside it.
+region_within <- function(r, outer, tol = 1e-6) {
+  k <- region_corners(r)
+  a <- attr(outer, "angle") * pi / 180
+  dx <- k$x - attr(outer, "cx")
+  dy <- k$y - attr(outer, "cy")
+  u <- dx * cos(a) - dy * sin(a)
+  v <- dx * sin(a) + dy * cos(a)
+  w <- outer[2] - outer[1] + 1
+  h <- outer[4] - outer[3] + 1
+  all(abs(u) <= w / 2 + tol & abs(v) <= h / 2 + tol)
+}
+
 # Corners of a region in 0-based image coordinates: top-left, top-right,
 # bottom-right, bottom-left in the region's own frame.
 region_corners <- function(r) {
@@ -199,7 +234,6 @@ montage_boxes <- function(space, panels, images, views, call = rlang::caller_env
   zooms <- Filter(function(v) !isTRUE(v$main), views)
   main <- views[[1]]$name
   boxes <- list()
-  outside <- character()
   for (z in zooms) {
     if (identical(z$box, "none")) next
     on <- panels$view == main & (z$box == "all" | (panels$.is_merge & !panels$.is_overlap))
@@ -208,13 +242,8 @@ montage_boxes <- function(space, panels, images, views, call = rlang::caller_env
       node <- vctrs::vec_data(images$img[panels$.sources[[i]][1]])[[1]]$node
       zr <- view_region(z, row, node, call)
       k <- region_corners(zr)
+      # zooms lie within the main view (checked in montage_regions())
       k <- panel_point(panels, i, k$x, k$y)
-      tol <- 1e-6
-      if (any(k$x < panels$xmin[i] - tol | k$x > panels$xmax[i] + tol |
-        k$y < panels$ymin[i] - tol | k$y > panels$ymax[i] + tol)) {
-        outside <- c(outside, panel_where(row))
-        next
-      }
       # corners 1-4 (top-left first, in the zoom's own frame) and the extent
       b <- c(
         x1 = k$x[1], x2 = k$x[2], x3 = k$x[3], x4 = k$x[4],
@@ -227,12 +256,6 @@ montage_boxes <- function(space, panels, images, views, call = rlang::caller_env
       b$label <- z$label %||% NA_character_
       boxes[[length(boxes) + 1]] <- b
     }
-  }
-  if (length(outside) > 0) {
-    cli::cli_warn(
-      "A zoom region lies outside the {.val {main}} view, so no box is drawn for {unique(outside)}.",
-      call = call
-    )
   }
   if (length(boxes) == 0) NULL else do.call(rbind, boxes)
 }

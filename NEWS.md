@@ -1,5 +1,9 @@
 # tidymontage (development version)
 
+* A zoom that reaches beyond the crop is now an error instead of a warning
+  (which left the zoom's box out in the affected images). It is checked for
+  every image, also with `box = "none"` and for rotated crops and zooms.
+
 * `add_overlay()` is now `add_overlap()`, which says what it shows: where
   channels overlap. Its default name, the legend entry and the `get_panels()`
   column are `overlap` as well.

@@ -71,7 +71,8 @@ add_crop <- function(montage, width, height = width, center = c(0.5, 0.5),
 #'
 #' As for [add_crop()], the size is the same for all images, so all
 #' blow-ups share one magnification, and positions are centers relative to the
-#' full image by default.
+#' full image by default. With [add_crop()], every zoom must lie within the
+#' crop of each image; a zoom reaching beyond it is an error.
 #'
 #' Call `add_zoom()` again for more zooms. With two or more, they are numbered
 #' in the order they were added: the number is shown in the top-left corner of
