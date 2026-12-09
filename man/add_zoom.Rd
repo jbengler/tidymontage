@@ -30,9 +30,9 @@ images. \code{NULL} (the default) keeps the data's.}
 which a side that isn't given keeps.}
 
 \item{angle}{Rotation in degrees, counterclockwise, overriding the data's
-angles for all images. \code{NULL} (the default) keeps the data's: the angle
-of the crop for a zoom that follows it (\code{\link[=mark_zoom]{mark_zoom()}}), otherwise its
-own.}
+angles for all images. \code{NULL} (the default) keeps the data's: on each
+image, the zoom's own angle, or the crop's where the zoom has none
+(\code{\link[=mark_zoom]{mark_zoom()}}).}
 
 \item{box}{Where to draw the box that marks the region on the main panels:
 on \code{"all"} panels, only on \code{"merge"} panels, or \code{"none"}.}

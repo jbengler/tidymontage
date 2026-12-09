@@ -55,8 +55,9 @@ new_montage_data <- function(images, regions = list(), arrows = list(), inputs =
   structure(
     list(
       images = images,
-      # crop and zooms by name: list(name, type, width, height, units,
-      # follow_crop, at), `at` a data frame of file, x, y, angle
+      # crop and zooms by name: list(name, type, width, height, units, at),
+      # `at` a data frame of file, x, y, angle (NA: a zoom rotates with the
+      # crop on that image)
       regions = regions,
       # arrowhead sets by name: list(name, at), `at` a data frame of file, x, y
       arrows = arrows,
@@ -158,7 +159,9 @@ format.montage_data <- function(x, ...) {
   )
   regions <- vapply(x$regions, function(r) {
     size <- paste0(format_num(r$width), " x ", format_num(r$height), " ", r$units)
-    follow <- if (r$type == "zoom" && isTRUE(r$follow_crop)) ", follows the crop's angle" else ""
+    n <- sum(is.na(r$at$angle))
+    follow <- if (r$type != "zoom" || n == 0) "" else if (n == nrow(r$at)) ", rotates with the crop" else
+      paste0(", rotates with the crop on ", n, " of ", nrow(r$at), " images")
     paste0("  ", r$type, " ", encodeString(r$name, quote = "\""), ": ", size, follow)
   }, character(1))
   arrows <- vapply(x$arrows, function(a) {

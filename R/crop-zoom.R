@@ -7,8 +7,8 @@
 #'
 #' `width`, `height` and `angle` override the data for all images, for fast
 #' iteration in the script: the region keeps each image's center, and a side
-#' that isn't given keeps the data's size. An `angle` also turns the zooms
-#' that follow the crop.
+#' that isn't given keeps the data's size. An `angle` also rotates the zooms
+#' that rotate with the crop.
 #'
 #' Display ranges are always computed from the full images, so moving a crop
 #' doesn't change brightness. Rotated regions are sampled with bilinear
@@ -65,9 +65,9 @@ add_crop <- function(montage, name = NULL, width = NULL, height = NULL, units = 
 #'   view. `NULL` (the default) takes the zoom of the data, if it has only
 #'   one.
 #' @param angle Rotation in degrees, counterclockwise, overriding the data's
-#'   angles for all images. `NULL` (the default) keeps the data's: the angle
-#'   of the crop for a zoom that follows it ([mark_zoom()]), otherwise its
-#'   own.
+#'   angles for all images. `NULL` (the default) keeps the data's: on each
+#'   image, the zoom's own angle, or the crop's where the zoom has none
+#'   ([mark_zoom()]).
 #' @param box Where to draw the box that marks the region on the main panels:
 #'   on `"all"` panels, only on `"merge"` panels, or `"none"`.
 #' @param label Label shown in the box and in the zoom panels. By default the

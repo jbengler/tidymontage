@@ -14,8 +14,9 @@
     Output
       <montage_data> 4 images from 2 files, 2 channels
         crop "cell": 0.6 x 0.5 um
-        zoom "spine": 0.2 x 0.2 um, follows the crop's angle
+        zoom "spine": 0.2 x 0.2 um, rotates with the crop
         zoom "own": 2 x 2 px
+        zoom "mixed": 0.2 x 0.2 um, rotates with the crop on 1 of 2 images
         arrows "vesicles": 2 arrowheads
 
 # the data's code rebuilds the data
@@ -36,10 +37,15 @@
           "ctrl.tif",  5,  4,
           "ko.tif",    5,  4
         )) |>
-        mark_zoom("own", width = 2, units = "px", follow_crop = FALSE, at = tibble::tribble(
+        mark_zoom("own", width = 2, units = "px", at = tibble::tribble(
           ~file,      ~x, ~y, ~angle,
           "ctrl.tif",  4,  4,      5,
           "ko.tif",    4,  4,      5
+        )) |>
+        mark_zoom("mixed", width = 0.2, at = tibble::tribble(
+          ~file,      ~x, ~y, ~angle,
+          "ctrl.tif",  5,  5,     NA,
+          "ko.tif",    5,  5,     20
         )) |>
         mark_arrows("vesicles", at = tibble::tribble(
           ~file,      ~x, ~y,
@@ -115,9 +121,4 @@
     Condition
       Error in `mark_zoom()`:
       ! The name "a" is already used by the crop.
-    Code
-      mark_zoom(d, "zoom", width = 0.2, at = at(5, 4), follow_crop = NA)
-    Condition
-      Error in `mark_zoom()`:
-      ! `follow_crop` must be `TRUE` or `FALSE`.
 

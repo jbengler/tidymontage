@@ -14,8 +14,8 @@
   `at` arguments are gone, and `width`, `height` and `angle` override the
   data for all images. The data holds one crop; every zoom lies within it,
   and every region within its image: a region beyond the image is now an
-  error instead of being moved inside. Zooms follow the crop's angle unless
-  marked with `follow_crop = FALSE`. `preview_positions()` shows pixel
+  error instead of being moved inside. A zoom rotates with the crop on every
+  image where it has no angle of its own (`NA`). `preview_positions()` shows pixel
   coordinates. dplyr's `filter()`, `mutate()`, `arrange()` and
   `summarise()` work on the data's images and keep the marks.
 

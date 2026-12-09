@@ -7,15 +7,7 @@
 \usage{
 mark_crop(data, name, width, height = width, at, units = c("um", "px"))
 
-mark_zoom(
-  data,
-  name,
-  width,
-  height = width,
-  at,
-  units = c("um", "px"),
-  follow_crop = TRUE
-)
+mark_zoom(data, name, width, height = width, at, units = c("um", "px"))
 }
 \arguments{
 \item{data}{Data from \code{\link[=montage_data]{montage_data()}}.}
@@ -28,16 +20,14 @@ keeps the magnification equal even if images have different pixel sizes.}
 
 \item{at}{Positions: a data frame with one row per image and the columns
 \code{file} (the file name, without folder), \code{x} and \code{y} (the center in
-pixels) and, optionally, \code{angle} (degrees, counterclockwise; \code{0} if
-missing).}
+pixels) and, optionally, \code{angle} (degrees, counterclockwise). A crop
+without an angle has \code{0}. A zoom without an angle (\code{NA}, or no \code{angle}
+column) rotates with the crop on that image, so its box sits square in a
+rotated crop; a zoom with an angle has its own, in the same image
+coordinates as the crop's.}
 
 \item{units}{Units of \code{width} and \code{height}: \code{"um"} (micrometres, needs a
 known pixel size) or \code{"px"} (pixels).}
-
-\item{follow_crop}{For zooms: if \code{TRUE} (the default), the zoom takes the
-angle of the crop on each image, so its box sits square in a rotated crop,
-and \code{at} has no angles. If \code{FALSE}, the zoom has angles of its own,
-in the same image coordinates as the crop's.}
 }
 \value{
 The data with the region marked.

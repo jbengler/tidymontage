@@ -27,14 +27,13 @@
 #'   keeps the magnification equal even if images have different pixel sizes.
 #' @param at Positions: a data frame with one row per image and the columns
 #'   `file` (the file name, without folder), `x` and `y` (the center in
-#'   pixels) and, optionally, `angle` (degrees, counterclockwise; `0` if
-#'   missing).
+#'   pixels) and, optionally, `angle` (degrees, counterclockwise). A crop
+#'   without an angle has `0`. A zoom without an angle (`NA`, or no `angle`
+#'   column) rotates with the crop on that image, so its box sits square in a
+#'   rotated crop; a zoom with an angle has its own, in the same image
+#'   coordinates as the crop's.
 #' @param units Units of `width` and `height`: `"um"` (micrometres, needs a
 #'   known pixel size) or `"px"` (pixels).
-#' @param follow_crop For zooms: if `TRUE` (the default), the zoom takes the
-#'   angle of the crop on each image, so its box sits square in a rotated crop,
-#'   and `at` has no angles. If `FALSE`, the zoom has angles of its own,
-#'   in the same image coordinates as the crop's.
 #'
 #' @returns The data with the region marked.
 #' @examples
@@ -55,22 +54,17 @@
 #' @export
 mark_crop <- function(data, name, width, height = width, at, units = c("um", "px")) {
   check_montage_data(data)
-  mark_region(data, "crop", name, width, height, at, rlang::arg_match(units), follow_crop = FALSE)
+  mark_region(data, "crop", name, width, height, at, rlang::arg_match(units))
 }
 
 #' @rdname mark_crop
 #' @export
-mark_zoom <- function(data, name, width, height = width, at, units = c("um", "px"),
-                      follow_crop = TRUE) {
+mark_zoom <- function(data, name, width, height = width, at, units = c("um", "px")) {
   check_montage_data(data)
-  if (!rlang::is_bool(follow_crop)) {
-    cli::cli_abort("{.arg follow_crop} must be {.code TRUE} or {.code FALSE}.")
-  }
-  mark_region(data, "zoom", name, width, height, at, rlang::arg_match(units), follow_crop = follow_crop)
+  mark_region(data, "zoom", name, width, height, at, rlang::arg_match(units))
 }
 
-mark_region <- function(data, type, name, width, height, at, units, follow_crop,
-                        call = rlang::caller_env()) {
+mark_region <- function(data, type, name, width, height, at, units, call = rlang::caller_env()) {
   check_mark_name(name, call)
   for (arg in c("width", "height")) {
     v <- get(arg)
@@ -95,17 +89,11 @@ mark_region <- function(data, type, name, width, height, at, units, follow_crop,
     cli::cli_abort("{.arg at} is missing: where is the {type} on each image?", call = call)
   }
   at <- check_at(at, data, call, angle = TRUE, all = TRUE)
-  if (type == "zoom" && follow_crop && "angle" %in% names(at) && any(!is.na(at$angle))) {
-    cli::cli_abort(c(
-      "A zoom that follows the crop takes the crop's angle, so {.arg at} can't have angles.",
-      "i" = "Use {.code follow_crop = FALSE} to give the zoom angles of its own."
-    ), call = call)
-  }
-  if (!"angle" %in% names(at)) at$angle <- if (type == "zoom" && follow_crop) NA_real_ else 0
-  at$angle[is.na(at$angle) & !(type == "zoom" && follow_crop)] <- 0
+  # a zoom without an angle rotates with the crop; a crop has 0
+  if (!"angle" %in% names(at)) at$angle <- NA_real_
+  if (type == "crop") at$angle[is.na(at$angle)] <- 0
   data$regions[[name]] <- list(
-    name = name, type = type, width = width, height = height, units = units,
-    follow_crop = type == "zoom" && follow_crop, at = at
+    name = name, type = type, width = width, height = height, units = units, at = at
   )
   # the crop comes first
   types <- vapply(data$regions, `[[`, character(1), "type")
@@ -264,13 +252,13 @@ check_data_regions <- function(data, call = rlang::caller_env()) {
 }
 
 # A region of the data as a view for the build: its size and positions, and
-# overrides of size and angle from add_crop() or add_zoom(). A zoom that
-# follows the crop takes the angle of `parent`.
+# overrides of size and angle from add_crop() or add_zoom(). A zoom without
+# an angle on an image takes the angle of `parent` there.
 region_view <- function(r, parent = NULL, width = NULL, height = NULL, units = NULL, angle = NULL) {
   size <- override_size(r, width, height, units)
   list(
     name = r$name, type = r$type, width = size$width, height = size$height, units = size$units,
-    center = r$at, angle = angle, follow_crop = isTRUE(r$follow_crop), parent = parent
+    center = r$at, angle = angle, parent = parent
   )
 }
 
@@ -291,16 +279,13 @@ mark_calls <- function(regions, arrows) {
   calls <- list()
   for (r in regions) {
     at <- r$at
-    if (r$type == "zoom" && r$follow_crop) {
-      at$angle <- NULL
-    } else if (all(at$angle == 0)) {
-      at$angle <- NULL
-    }
+    # no angle column if a zoom rotates with the crop everywhere, or a crop
+    # isn't rotated
+    if (all(is.na(at$angle)) || (r$type == "crop" && all(at$angle == 0))) at$angle <- NULL
     args <- c(
       paste0("width = ", format_num(r$width)),
       if (r$height != r$width) paste0("height = ", format_num(r$height)),
-      if (r$units != "um") paste0("units = \"", r$units, "\""),
-      if (r$type == "zoom" && !r$follow_crop) "follow_crop = FALSE"
+      if (r$units != "um") paste0("units = \"", r$units, "\"")
     )
     calls[[length(calls) + 1]] <- mark_call(paste0("mark_", r$type), r$name, args, at)
   }

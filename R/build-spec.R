@@ -68,8 +68,8 @@ montage_spec <- function(montage) {
 }
 
 # Crop, zooms and arrows of the steps, with their positions from the data. A
-# zoom that follows the crop takes the angle of the montage's crop, or of the
-# data's crop if the montage shows the full images.
+# zoom without an angle on an image takes the angle of the montage's crop
+# there, or of the data's crop if the montage shows the full images.
 resolve_marks <- function(spec, data) {
   regions <- data$regions %||% list()
   if (!is.null(spec$crop)) {

@@ -42,8 +42,8 @@ image.
 \details{
 \code{width}, \code{height} and \code{angle} override the data for all images, for fast
 iteration in the script: the region keeps each image's center, and a side
-that isn't given keeps the data's size. An \code{angle} also turns the zooms
-that follow the crop.
+that isn't given keeps the data's size. An \code{angle} also rotates the zooms
+that rotate with the crop.
 
 Display ranges are always computed from the full images, so moving a crop
 doesn't change brightness. Rotated regions are sampled with bilinear

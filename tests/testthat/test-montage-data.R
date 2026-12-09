@@ -9,11 +9,12 @@ test_that("montage_data() holds images and marks, and prints them", {
   d <- d |>
     mark_crop("cell", width = 0.6, height = 0.5, at = at(5, 4, angle = c(0, 10))) |>
     mark_zoom("spine", width = 0.2, at = at(5, 4)) |>
-    mark_zoom("own", width = 2, units = "px", at = at(4, 4, angle = 5), follow_crop = FALSE) |>
+    mark_zoom("own", width = 2, units = "px", at = at(4, 4, angle = 5)) |>
+    mark_zoom("mixed", width = 0.2, at = at(5, 5, angle = c(NA, 20))) |>
     mark_arrows("vesicles", at = tibble::tibble(file = "ctrl.tif", x = c(3, 4), y = 2))
   expect_snapshot(print(d))
   # the crop comes first, then the zooms in the order they were marked
-  expect_equal(names(d$regions), c("cell", "spine", "own"))
+  expect_equal(names(d$regions), c("cell", "spine", "own", "mixed"))
   expect_equal(d$regions$spine$at$angle, c(NA_real_, NA_real_))
   expect_equal(d$regions$own$at$angle, c(5, 5))
 })
@@ -23,7 +24,8 @@ test_that("the data's code rebuilds the data", {
   d <- montage_data(images) |>
     mark_crop("cell", width = 0.6, height = 0.5, at = at(c(5, 4.5), 4, angle = c(0, 10))) |>
     mark_zoom("spine", width = 0.2, at = at(5, 4)) |>
-    mark_zoom("own", width = 2, units = "px", at = at(4, 4, angle = 5), follow_crop = FALSE) |>
+    mark_zoom("own", width = 2, units = "px", at = at(4, 4, angle = 5)) |>
+    mark_zoom("mixed", width = 0.2, at = at(5, 5, angle = c(NA, 20))) |>
     mark_arrows("vesicles", at = tibble::tibble(file = "ctrl.tif", x = c(3, 4), y = 2))
   code <- data_code(d, "cells")
   expect_snapshot(print(code))
@@ -55,7 +57,6 @@ test_that("marks are validated", {
     mark_crop(d, "crop", width = 0, at = at(5, 4))
     mark_crop(mark_crop(d, "a", width = 0.4, at = at(5, 4)), "b", width = 0.4, at = at(5, 4))
     mark_zoom(mark_crop(d, "a", width = 0.4, at = at(5, 4)), "a", width = 0.2, at = at(5, 4))
-    mark_zoom(d, "zoom", width = 0.2, at = at(5, 4), follow_crop = NA)
   })
   # marking again replaces
   d2 <- mark_crop(mark_crop(d, "a", width = 0.4, at = at(5, 4)), "a", width = 0.6, at = at(5, 4))

@@ -132,17 +132,17 @@ upright_region <- function(x0, x1, y0, y1) {
   r
 }
 
-# The angle of a view for an image: its `angle` override, else the crop's
-# for a zoom that follows it, else the angle of its position on that image.
-# Degrees, counterclockwise as in ImageJ / Fiji.
+# The angle of a view for an image: its `angle` override, else the angle of
+# its position on that image; without one, a zoom takes the crop's (its
+# parent's), anything else 0. Degrees, counterclockwise as in ImageJ / Fiji.
 view_angle <- function(view, row, call) {
   if (!is.null(view$angle)) {
     a <- view$angle
-  } else if (isTRUE(view$follow_crop)) {
-    a <- if (is.null(view$parent)) 0 else view_angle(view$parent, row, call)
   } else {
     a <- attr(lookup_center(view, row, call), "angle")
-    if (is.null(a) || is.na(a)) a <- 0
+    if (is.null(a) || is.na(a)) {
+      a <- if (identical(view$type, "zoom") && !is.null(view$parent)) view_angle(view$parent, row, call) else 0
+    }
   }
   a %% 360
 }

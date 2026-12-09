@@ -57,11 +57,12 @@ test_that("angles can differ per image and must keep the region inside", {
   expect_error(crop_montage(6, angle = 45), "rotated by 45 degrees, reaches beyond the image")
 })
 
-test_that("zooms follow the crop's angle unless they have their own", {
+test_that("zooms rotate with the crop on images where they have no angle", {
   d <- montage_data(local_montage_images()) |>
     mark_crop("crop", width = 6, height = 4, units = "px", at = at(5, 4, angle = 10)) |>
     mark_zoom("follows", width = 3, height = 2, units = "px", at = at(5, 4)) |>
-    mark_zoom("own", width = 3, height = 2, units = "px", at = at(5, 4, angle = 0), follow_crop = FALSE)
+    mark_zoom("own", width = 3, height = 2, units = "px", at = at(5, 4, angle = 0)) |>
+    mark_zoom("mixed", width = 3, height = 2, units = "px", at = at(5, 4, angle = c(NA, 0)))
   base <- tidymontage(d, x = c(condition, view), channel = "C1") |> add_crop()
   s <- rot_space(add_zoom(base, "follows"))
   expect_equal(unique(s$panels$.angle), 10)
@@ -76,7 +77,11 @@ test_that("zooms follow the crop's angle unless they have their own", {
   expect_gt(b$y2, b$y1)
   expect_equal(atan2(b$y2 - b$y1, b$x2 - b$x1) * 180 / pi, 10)
 
-  # an angle override of the crop turns the zooms that follow it
+  # per image: with the crop on the first, its own on the second
+  s <- rot_space(add_zoom(base, "mixed"))
+  expect_equal(s$panels$.angle[s$panels$view == "mixed"], c(10, 0))
+
+  # an angle override of the crop rotates the zooms that rotate with it
   s <- rot_space(add_zoom(add_crop(base, angle = 0), "follows"))
   expect_equal(unique(s$panels$.angle), 0)
   # without the crop in the figure, they follow the data's crop
@@ -109,7 +114,6 @@ test_that("arrowheads and previews follow rotated regions", {
 test_that("angles are validated", {
   d <- montage_data(local_montage_images())
   expect_error(mark_crop(d, "crop", width = 0.4, at = at(5, 4, angle = "a")), "must be numeric")
-  expect_error(mark_zoom(d, "zoom", width = 0.4, at = at(5, 4, angle = 3)), "can't have angles")
   m <- tidymontage(test_data(crop = 0.4, zooms = 0.2))
   expect_error(add_crop(m, angle = "a"), "single number")
   expect_error(add_zoom(m, angle = c(1, 2)), "single number")

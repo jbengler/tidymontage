@@ -179,7 +179,7 @@ test_that("zooms within a rotated crop pass, rotated ones sticking out fail", {
     add_zoom()
   expect_no_error(get_panels(m))
   expect_error(
-    mark_zoom(d, "zoom", width = 0.38, at = at(5, 4, angle = 75), follow_crop = FALSE),
+    mark_zoom(d, "zoom", width = 0.38, at = at(5, 4, angle = 75)),
     "reaches beyond"
   )
 })
