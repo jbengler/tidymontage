@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "montage-gadget",
+      "runtimeExecutable": "Rscript",
+      "runtimeArgs": ["/private/tmp/claude-501/-Users-janbroderengler-GoogleDrive-R-packages-tidymontage/98aca62a-4c16-43d2-ab9c-c7310fe7d475/scratchpad/gadget_app.R"],
+      "port": 4321
+    }
+  ]
+}

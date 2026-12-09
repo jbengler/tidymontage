@@ -4,7 +4,7 @@
       cat(format(m), sep = "\n")
     Output
       <tidymontage> 4 images from 2 files, 2 channels
-      tidymontage(images)
+      tidymontage(data)
       steps:
         (none)
 
@@ -14,7 +14,7 @@
       cat(format(m), sep = "\n")
     Output
       <tidymontage> 4 images from 2 files, 2 channels
-      tidymontage(images)
+      tidymontage(data)
       steps:
         1. adjust_colors(DAPI = "#0072B2")
         2. adjust_exposure(min = 0, max = "p99", GFP = c("p1", 4000), .by = c(channel, condition))

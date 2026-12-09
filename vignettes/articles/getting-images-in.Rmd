@@ -119,3 +119,20 @@ read_images("ome-tiff") |>
 If `meta_source` says `imagej` or `tiff`, the file was not written as
 OME-TIFF; most often its name doesn't end in `.ome.tif`. If `pixel_size` is
 `NA`, scale bars can't be drawn: check the calibration in the original file.
+
+## One image per file, with a unique name
+
+Where crops, zooms and arrowheads sit is stored per file, by its name
+without the folder, so `montage_data()` needs every file name to be unique
+and every file to hold a single image (one series). The macro already writes
+one file per scene. If subfolders contain files of the same name, such as
+`control/cell_1.ome.tif` and `mutant/cell_1.ome.tif`, rename them first;
+`montage_data()` says which names clash. To read the files of all subfolders:
+
+```{r}
+images <- read_images(list.files("ome-tiff", "\\.ome\\.tif$", recursive = TRUE, full.names = TRUE))
+cell_data <- montage_data(images)
+```
+
+Then mark positions with `montage_gadget(cell_data)` and build the figure with
+`tidymontage(cell_data)`, as shown in the README.

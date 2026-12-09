@@ -3,10 +3,10 @@
 rn_space <- function(m) montage_layout_space(m, call = NULL)
 
 test_that("renamed channels and views show in headers, keys stay", {
-  m <- tidymontage(local_montage_images(), x = c(condition, view), y = channel) |>
+  m <- tidymontage(test_data(zooms = 0.2), x = c(condition, view), y = channel) |>
     rename_channels(C1 = "Tom20", merge = "Merge") |>
     add_merge(C1, C2) |>
-    add_zoom(width = 0.2) |>
+    add_zoom() |>
     rename_views(full = "Overview", zoom = "Inset")
   s <- rn_space(m)
   labels <- s$labels$label
@@ -22,10 +22,10 @@ test_that("renamed channels and views show in headers, keys stay", {
 
 test_that("renames reach hero labels, the legend and previews", {
   images <- local_montage_images()
-  m <- tidymontage(images, x = condition, layout = layout_hero()) |>
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.3, images = images), x = condition, layout = layout_hero()) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3) |>
+    add_crop() |>
+    add_zoom() |>
     rename_channels(C1 = "Tom20", C2 = "HA")
   expect_equal(unique(rn_space(m)$side_labels$label), c("Tom20", "HA"))
 
@@ -37,7 +37,7 @@ test_that("renames reach hero labels, the legend and previews", {
 })
 
 test_that("renames are checked and print as calls", {
-  m <- tidymontage(local_montage_images(), x = condition) |> add_merge(C1, C2)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |> add_merge(C1, C2)
   expect_error(rename_channels(m), "must be named")
   expect_error(rename_channels(m, C1 = 1), "single non-empty strings")
   expect_error(get_panels(rename_channels(m, GFP = "x")), "unknown channel")
@@ -52,7 +52,7 @@ test_that("renames are checked and print as calls", {
 test_that("channels can be given as strings or names everywhere", {
   images <- local_montage_images()
   images$channel[images$channel == "C2"] <- "Alexa Fluor 488"
-  base <- tidymontage(images, x = condition)
+  base <- tidymontage(montage_data(images), x = condition)
   spec <- function(m) montage_spec(m)
   expect_equal(spec(add_merge(base, C1, `Alexa Fluor 488`)), spec(add_merge(base, "C1", "Alexa Fluor 488")))
   expect_equal(spec(adjust_colors(base, `Alexa Fluor 488` = "red")), spec(adjust_colors(base, "Alexa Fluor 488" = "red")))
@@ -61,8 +61,8 @@ test_that("channels can be given as strings or names everywhere", {
     get_panels(adjust_layout(base, channel = c("C1", "Alexa Fluor 488")))
   )
   expect_equal(
-    get_panels(tidymontage(images, x = condition, channel = `Alexa Fluor 488`)),
-    get_panels(tidymontage(images, x = condition, channel = "Alexa Fluor 488"))
+    get_panels(tidymontage(montage_data(images), x = condition, channel = `Alexa Fluor 488`)),
+    get_panels(tidymontage(montage_data(images), x = condition, channel = "Alexa Fluor 488"))
   )
   expect_equal(unclass(panel(channel = merge)), list(channel = "merge"))
   # a variable holding levels is used for its value

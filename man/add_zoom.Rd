@@ -6,36 +6,33 @@
 \usage{
 add_zoom(
   montage,
-  width,
-  height = width,
-  center = c(0.5, 0.5),
-  units = c("um", "px"),
-  center_units = c("rel", "px"),
   name = NULL,
+  width = NULL,
+  height = NULL,
+  units = NULL,
+  angle = NULL,
   box = c("all", "merge", "none"),
-  label = NULL,
-  angle = NULL
+  label = NULL
 )
 }
 \arguments{
 \item{montage}{A \code{\link[=tidymontage]{tidymontage()}} object.}
 
-\item{width, height}{Size of the region. In micrometres by default, which
-keeps the magnification equal even if images have different pixel sizes.}
+\item{name}{Name of the zoom in the data, which is also the name of its
+view. \code{NULL} (the default) takes the zoom of the data, if it has only
+one.}
 
-\item{center}{Position of the region's center: a numeric vector \code{c(x, y)}
-used for all images, or a data frame with columns \code{x}, \code{y} and one or more
-columns of the images tibble to match on, e.g. \code{condition} or \code{filepath}.
-The data frame can also have an \code{angle} column, for a different angle per
-image.}
+\item{width, height}{Size of the region, overriding the data's for all
+images. \code{NULL} (the default) keeps the data's.}
 
-\item{units}{Units of \code{width} and \code{height}: \code{"um"} (micrometres, needs a
-known pixel size) or \code{"px"} (pixels).}
+\item{units}{Units of \code{width} and \code{height}: \code{"um"} (micrometres) or \code{"px"}
+(pixels). \code{NULL} (the default) takes the units of the data's region,
+which a side that isn't given keeps.}
 
-\item{center_units}{Units of \code{center}: \code{"rel"} (relative, 0-1) or \code{"px"}.}
-
-\item{name}{Name of the view in the layout. By default \code{"zoom"}, or
-\code{"zoom 1"}, \code{"zoom 2"}, ... if the montage has several zooms.}
+\item{angle}{Rotation in degrees, counterclockwise, overriding the data's
+angles for all images. \code{NULL} (the default) keeps the data's: the angle
+of the crop for a zoom that follows it (\code{\link[=mark_zoom]{mark_zoom()}}), otherwise its
+own.}
 
 \item{box}{Where to draw the box that marks the region on the main panels:
 on \code{"all"} panels, only on \code{"merge"} panels, or \code{"none"}.}
@@ -43,41 +40,37 @@ on \code{"all"} panels, only on \code{"merge"} panels, or \code{"none"}.}
 \item{label}{Label shown in the box and in the zoom panels. By default the
 number of the zoom if the montage has several, otherwise none. A string
 sets your own label; \code{NA} shows none.}
-
-\item{angle}{Rotation of the region in degrees, counterclockwise, see
-\code{\link[=add_crop]{add_crop()}}. \code{NULL} (the default) takes the angle of the crop, so the
-zoom box sits square in a rotated crop; \code{0} keeps the zoom upright.}
 }
 \value{
 The montage with the zoom step added.
 }
 \description{
-\code{add_zoom()} adds a new view to the montage: an enlarged region of each
-image, shown as panels of their own. Map \code{view} to \code{x} or \code{y} in the layout
-to show them next to the main panels, or choose them with
-\code{layout_grid(view = "zoom")}. A box marks the region on the main panels.
+\code{add_zoom()} adds a zoom marked in the data (\code{\link[=mark_zoom]{mark_zoom()}}) as a new view
+of the montage: an enlarged region of each image, shown as panels of
+their own. Map \code{view} to \code{x} or \code{y} in the layout to show them next to the
+main panels, or choose them with \code{layout_grid(view = "zoom")}. A box marks
+the region on the main panels.
 }
 \details{
 As for \code{\link[=add_crop]{add_crop()}}, the size is the same for all images, so all
-blow-ups share one magnification, and positions are centers relative to the
-full image by default. With \code{\link[=add_crop]{add_crop()}}, every zoom must lie within the
-crop of each image; a zoom reaching beyond it is an error.
+blow-ups share one magnification, and \code{width}, \code{height} and \code{angle}
+override the data for all images. With \code{\link[=add_crop]{add_crop()}}, every zoom must lie
+within the crop of each image; a zoom reaching beyond it is an error.
 
 Call \code{add_zoom()} again for more zooms. With two or more, they are numbered
 in the order they were added: the number is shown in the top-left corner of
-each box and of each panel of that zoom, and the views are named
-\code{"zoom 1"}, \code{"zoom 2"}, ... unless \code{name} is given.
+each box and of each panel of that zoom.
 }
 \examples{
 \dontrun{
-montage |>
-  add_crop(width = 40) |>
-  add_zoom(width = 8, center = c(0.45, 0.6)) |>
-  layout_grid(x = channel, y = view)
+tidymontage(cells) |>
+  add_crop() |>
+  add_zoom("zoom") |>
+  adjust_layout(x = channel, y = view)
 
 # two numbered zooms
-montage |>
-  add_zoom(width = 8, center = c(0.45, 0.6)) |>
-  add_zoom(width = 8, center = c(0.7, 0.3))
+tidymontage(cells) |>
+  add_zoom("synapse") |>
+  add_zoom("soma")
 }
 }

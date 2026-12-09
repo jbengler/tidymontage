@@ -4,20 +4,15 @@
 \alias{add_arrows}
 \title{Add arrowheads that point at locations}
 \usage{
-add_arrows(montage, at, size = 2, units = c("rel", "px"), color = NULL)
+add_arrows(montage, name = NULL, size = 2, color = NULL)
 }
 \arguments{
 \item{montage}{A \code{\link[=tidymontage]{tidymontage()}} object.}
 
-\item{at}{Positions of the arrow tips: a numeric vector \code{c(x, y)} for one
-arrowhead on every image, or a data frame with columns \code{x} and \code{y} and
-columns of the images tibble to match on, e.g. \code{condition} or
-\code{filepath}. A data frame can have several rows per image; images without
-a matching row get no arrowheads.}
+\item{name}{Name of the set of arrowheads in the data. \code{NULL} (the
+default) takes the set of the data, if it has only one.}
 
 \item{size}{Length of an arrowhead in mm.}
-
-\item{units}{Units of \code{at}: \code{"rel"} (relative, 0-1) or \code{"px"}.}
 
 \item{color}{Colour of the arrowheads. \code{NULL} (the default) picks white or
 black, whichever contrasts with the panel.}
@@ -38,19 +33,11 @@ arrowheads point in the same direction, from the lower right to the upper
 left at 45 degrees, and have the same size in every panel. By default they
 contrast with the panel: white on dark panels, black on light ones.
 
-Positions are given like the centers of \code{\link[=add_crop]{add_crop()}}: relative to the full
-image by default (\code{0} = left or top edge, \code{1} = right or bottom edge), or
-with \code{units = "px"} as pixel coordinates of the full image, counted from 0
-as in ImageJ / Fiji. Calling \code{add_arrows()} again adds more arrowheads.
+The positions come from the data (\code{\link[=mark_arrows]{mark_arrows()}}), in sets by name.
+Calling \code{add_arrows()} again adds further sets.
 }
 \examples{
 \dontrun{
-arrows <- tibble::tribble(
-  ~condition, ~x,   ~y,
-  "ctrl",     0.48, 0.42,
-  "ctrl",     0.55, 0.38,
-  "ko",       0.41, 0.50
-)
-montage |> add_arrows(arrows)
+tidymontage(cells) |> add_arrows("vesicles")
 }
 }

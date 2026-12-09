@@ -21,7 +21,7 @@ test_that("tint_raster() maps the display range onto the colour", {
 
 test_that("montage_build() reads pixels, links ranges and tints", {
   images <- local_montage_images()
-  m <- tidymontage(images) |> adjust_layout(x = condition, y = channel)
+  m <- tidymontage(montage_data(images)) |> adjust_layout(x = condition, y = channel)
   b <- montage_build(m, dpi = 72)
 
   expect_equal(nrow(b$panels), 4)
@@ -36,7 +36,7 @@ test_that("save_montage() writes a file of the exact size", {
   skip_if_not_installed("png")
   images <- local_montage_images()
   path <- withr::local_tempfile(fileext = ".png")
-  m <- tidymontage(images) |>
+  m <- tidymontage(montage_data(images)) |>
     adjust_colors(C2 = "white") |> adjust_layout(x = condition, y = channel) |>
     adjust_size(width = 50.8 - strip_mm(7), height = NA)
   expect_message(save_montage(m, path, dpi = 100), "Saved")
@@ -51,14 +51,14 @@ test_that("montages render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
   images <- local_montage_images()
-  m <- tidymontage(images) |>
+  m <- tidymontage(montage_data(images)) |>
     adjust_exposure(min = 0, max = "p100") |> adjust_layout(x = condition, y = channel)
   vdiffr::expect_doppelganger("grid of two conditions", drawing(m))
   vdiffr::expect_doppelganger("row of channels", drawing(adjust_layout(m, x = channel, y = NULL, condition = "ko")))
 })
 
 test_that("save_montage() writes every supported format, and refuses others", {
-  m <- tidymontage(local_montage_images(), x = condition, width = 30, height = NA)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, width = 30, height = NA)
   dir <- withr::local_tempdir()
   devices <- grDevices::dev.list()
   for (ext in c("png", "pdf", "svg", "tif", "jpg")) {
@@ -73,7 +73,7 @@ test_that("save_montage() writes every supported format, and refuses others", {
 
 test_that("save_montage() falls back when Cairo can't open a device", {
   skip_if_not_installed("svglite")
-  m <- tidymontage(local_montage_images(), x = condition, width = 30, height = NA)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, width = 30, height = NA)
   dir <- withr::local_tempdir()
   devices <- grDevices::dev.list()
   # as on macOS without XQuartz: the Cairo devices warn and open nothing
@@ -92,7 +92,7 @@ test_that("save_montage() falls back when Cairo can't open a device", {
 })
 
 test_that("print() draws at the physical size without errors", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   path <- withr::local_tempfile(fileext = ".pdf")
   grDevices::pdf(path, width = 8, height = 8)
   on.exit(grDevices::dev.off())

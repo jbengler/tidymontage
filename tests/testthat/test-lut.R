@@ -11,6 +11,8 @@ test_that("lut() takes colormap names or colours, and validates", {
   expect_error(lut(c("red", "nope")), "invalid colour")
   expect_error(lut(1:3), "colormap name or a vector")
   expect_error(lut("magma", reverse = NA), "reverse")
+  expect_equal(format(lut("viridis", black = TRUE)), "lut(\"viridis\", black = TRUE)")
+  expect_error(lut("viridis", black = "yes"), "black")
 })
 
 test_that("LUT tables run from the first to the last colour", {
@@ -21,8 +23,23 @@ test_that("LUT tables run from the first to the last colour", {
   expect_equal(lut_table(lut(c("black", "white")))[c(1, 256)], c("#000000", "#FFFFFF"))
 })
 
+test_that("black = TRUE fades the lowest tenth in from black, also when reversed", {
+  plain <- lut_table(lut("viridis"))
+  t <- lut_table(lut("viridis", black = TRUE))
+  expect_equal(t[1], "#000000")
+  expect_equal(t[28:256], plain[28:256])
+  # brightness rises steadily from black into the map
+  lum <- colSums(grDevices::col2rgb(t[1:28]))
+  expect_true(all(diff(lum) > 0))
+  r <- lut_table(lut("viridis", reverse = TRUE, black = TRUE))
+  expect_equal(r[1], "#000000")
+  expect_equal(r[256], plain[1])
+  # the panel background follows the table
+  expect_equal(lut_low(lut("viridis", black = TRUE)), "#000000")
+})
+
 test_that("adjust_colors() takes LUTs, and hints at lut() for colormap names", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_equal(
     format(adjust_colors(m, GFP = lut("magma"), DAPI = "blue")$steps[[1]]),
     "adjust_colors(GFP = lut(\"magma\"), DAPI = \"blue\")"
@@ -32,7 +49,7 @@ test_that("adjust_colors() takes LUTs, and hints at lut() for colormap names", {
 })
 
 test_that("a LUT channel is drawn through its map, on its first colour", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, channel = "C1") |>
     adjust_colors(C1 = lut(c("blue", "red"))) |>
     adjust_exposure(min = 0, max = 179)
   p <- get_panels(m)
@@ -49,16 +66,17 @@ test_that("a LUT channel is drawn through its map, on its first colour", {
 })
 
 test_that("light LUT panels get dark zoom boxes and frames", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
+  d <- test_data(zooms = list(width = 5, height = 4, units = "px"))
+  m <- tidymontage(d, x = condition, channel = "C1") |>
     adjust_colors(C1 = lut("magma", reverse = TRUE)) |>
-    add_zoom(width = 5, height = 4, units = "px")
+    add_zoom()
   s <- montage_layout_space(m, call = NULL)
   expect_true(all(s$boxes$color == "black"))
   expect_true("frames" %in% names(montage_elements(m)))
 })
 
 test_that("in merges, LUT channels use their original colour or the merge's", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = c("C1", "plain", "custom")) |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, channel = c("C1", "plain", "custom")) |>
     adjust_colors(C1 = lut("magma")) |>
     add_merge(C1, C2, name = "plain") |>
     add_merge(C1, C2, name = "custom", colors = c(C1 = "red"))
@@ -76,7 +94,7 @@ test_that("in merges, LUT channels use their original colour or the merge's", {
 })
 
 test_that("overlaps can be coloured with a LUT", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "o") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, channel = "o") |>
     adjust_exposure(min = 0, max = 79) |>
     add_overlap(C1, C2, name = "o", color = lut(c("black", "white")))
   expect_equal(format(m$steps[[2]]), "add_overlap(C1, C2, name = \"o\", color = lut(c(\"black\", \"white\")))")
@@ -89,7 +107,7 @@ test_that("overlaps can be coloured with a LUT", {
 })
 
 test_that("the legend shows LUT channels as labelled colour bars", {
-  m <- tidymontage(local_montage_images(), x = condition) |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |>
     adjust_colors(C1 = lut("magma")) |>
     adjust_exposure(min = 0, max = 179) |>
     add_merge(C1, C2) |>
@@ -110,7 +128,7 @@ test_that("the legend shows LUT channels as labelled colour bars", {
   expect_true(all(c("legend-bar-1", "legend-range-lo-1", "legend-range-hi-1") %in% names(el)))
 
   # range labels need room: a legend with bars and ranges is taller
-  plain <- tidymontage(local_montage_images(), x = condition) |> add_color_legend()
+  plain <- tidymontage(montage_data(local_montage_images()), x = condition) |> add_color_legend()
   expect_gt(s$height, montage_layout_space(plain, call = NULL)$height)
   no_ranges <- montage_layout_space(add_color_legend(m, ranges = FALSE), call = NULL)
   expect_lt(no_ranges$height, s$height)
@@ -118,7 +136,7 @@ test_that("the legend shows LUT channels as labelled colour bars", {
 })
 
 test_that("colour bars of unlinked channels stay unlabelled, with a message", {
-  m <- tidymontage(local_montage_images(), x = condition) |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |>
     adjust_colors(C1 = lut("magma")) |>
     adjust_exposure(.by = c(channel, condition)) |>
     add_color_legend()
@@ -127,7 +145,7 @@ test_that("colour bars of unlinked channels stay unlabelled, with a message", {
 })
 
 test_that("a LUT channel shown only in merges gets no colour bar", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "merge") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, channel = "merge") |>
     adjust_colors(C1 = lut("magma")) |>
     add_merge(C1, C2) |>
     add_color_legend()

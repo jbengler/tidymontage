@@ -5,7 +5,7 @@
 \title{Start a montage}
 \usage{
 tidymontage(
-  images,
+  data,
   x = NULL,
   y = NULL,
   ...,
@@ -17,8 +17,7 @@ tidymontage(
 )
 }
 \arguments{
-\item{images}{A data frame of images, usually from \code{\link[=read_images]{read_images()}}. Must
-contain the columns \code{filepath}, \code{channel} and \code{img}.}
+\item{data}{Data from \code{\link[=montage_data]{montage_data()}}.}
 
 \item{x, y}{Columns mapped to the columns (\code{x}) and rows (\code{y}) of the montage:
 a bare name such as \code{condition}, or several with \code{c()} (the first one
@@ -42,15 +41,16 @@ too.}
 A \code{tidymontage} object. Printing it draws the montage.
 }
 \description{
-\code{tidymontage()} turns a tibble of images into a montage. Like \code{tidyplot()}
-in tidyplots, it takes the mapping and the size; \verb{add_*()} and \verb{adjust_*()}
-verbs then add merges, crops, zooms, scale bars and more. Nothing is read
-from disk until the montage is printed or saved.
+\code{tidymontage()} turns montage data (\code{\link[=montage_data]{montage_data()}}) into a montage. Like
+\code{tidyplot()} in tidyplots, it takes the mapping and the size; \verb{add_*()} and
+\verb{adjust_*()} verbs then add merges, crops, zooms, scale bars and more.
+Nothing is read from disk until the montage is printed or saved.
 }
 \details{
-The images tibble decides \emph{which} images are shown: select planes with
-\code{filter()} and project z-stacks with \code{summarise(img = max(img))} before
-calling \code{tidymontage()}. Everything visual is decided by the montage.
+The data decides \emph{which} images are shown and where crops, zooms and
+arrowheads are: select planes with \code{filter()} and project z-stacks with
+\code{summarise(img = max(img))}, and mark positions with \code{\link[=montage_gadget]{montage_gadget()}}.
+Everything visual is decided by the montage.
 
 Columns mapped to \code{x} and \code{y} (such as \code{condition}) arrange blocks of
 panels. Within each block, the layout arranges channels and views (see
@@ -60,9 +60,11 @@ place them yourself. Merges and zooms added later become levels of
 }
 \examples{
 \dontrun{
-read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
-  dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko")) |>
-  tidymontage(x = condition)
+images <- read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
+  dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko"))
+
+cells <- montage_data(images)
+tidymontage(cells, x = condition)
 }
 
 }

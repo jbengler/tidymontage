@@ -1,5 +1,5 @@
 test_that("format() summarises the steps", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_snapshot(cat(format(m), sep = "\n"))
 
   m <- m |>
@@ -9,12 +9,12 @@ test_that("format() summarises the steps", {
 })
 
 test_that("format() uses singular nouns for one item", {
-  m <- tidymontage(example_images()[1, ])
+  m <- tidymontage(montage_data(example_images()[1, ]))
   expect_match(format(m)[1], "1 image from 1 file, 1 channel", fixed = TRUE)
 })
 
 test_that("print() draws the montage and returns it invisibly", {
-  m <- tidymontage(local_montage_images()) |> adjust_layout(x = condition, y = channel)
+  m <- tidymontage(montage_data(local_montage_images())) |> adjust_layout(x = condition, y = channel)
   path <- withr::local_tempfile(fileext = ".png")
   grDevices::png(path)
   expect_invisible(out <- print(m))

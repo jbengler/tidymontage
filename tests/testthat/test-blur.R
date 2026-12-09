@@ -16,8 +16,9 @@ test_that("blur_matrix() is a normalised Gaussian with repeated edges", {
 })
 
 test_that("blurred regions are filtered with a margin around them", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, height = 3.2, center = c(2, 2), units = "px", center_units = "px")
+  d <- test_data(crop = list(width = 4, height = 3.2, center = c(0.2, 0.25), units = "px"))
+  m <- tidymontage(d, x = condition, channel = "C1") |>
+    add_crop()
   p <- montage_layout_space(m, call = NULL)$panels
   # a spike just outside the crop (x 0-3, y 0-3; 0-based pixel 5, 2)
   spike <- matrix(0, 8, 10)
@@ -48,9 +49,10 @@ test_that("only the chosen views and channels are blurred", {
 })
 
 test_that("a blurred montage changes only the chosen panels", {
-  base <- tidymontage(local_montage_images(), x = c(condition, view), channel = "C1") |>
+  d <- test_data(zooms = list(width = 0.5, height = 0.4, center = c(0.25, 0.25)))
+  base <- tidymontage(d, x = c(condition, view), channel = "C1") |>
     adjust_exposure(min = 0, max = "p100") |>
-    add_zoom(width = 0.5, height = 0.4, center = c(0.25, 0.25))
+    add_zoom()
   plain <- montage_build(base, call = NULL)
   blurred <- montage_build(add_blur(base, sigma = 0.1, view = "zoom"), call = NULL)
   zoom <- plain$panels$view == "zoom"
@@ -61,7 +63,7 @@ test_that("a blurred montage changes only the chosen panels", {
 })
 
 test_that("add_blur() replaces, validates and prints", {
-  m <- tidymontage(local_montage_images(), x = condition) |> add_zoom(width = 0.3)
+  m <- tidymontage(test_data(zooms = 0.3), x = condition) |> add_zoom()
   twice <- add_blur(add_blur(m, sigma = 1, units = "px"), sigma = 0.05, view = zoom)
   expect_equal(montage_spec(twice)$blur$sigma, 0.05)
   expect_equal(montage_spec(twice)$blur$view, "zoom")

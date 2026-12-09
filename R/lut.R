@@ -23,23 +23,31 @@
 #'   `"mako"` and `"turbo"`. Colours are spread evenly from the lower to the
 #'   upper end of the display range, for example `c("black", "red", "yellow")`.
 #' @param reverse If `TRUE`, the map runs the other way round.
+#' @param black If `TRUE`, the map starts at black: it fades in from black
+#'   over the lowest tenth of the display range, so background is black
+#'   rather than, for viridis, dark purple. The rest of the map is unchanged.
+#'   Maps such as magma and inferno start near black already.
 #'
 #' @returns A `tidymontage_lut` object.
 #' @examples
 #' lut("magma")
 #' lut("viridis", reverse = TRUE)
+#' lut("viridis", black = TRUE)
 #' lut(c("black", "darkred", "orange", "white"))
 #'
 #' \dontrun{
 #' montage |> adjust_colors(GCaMP = lut("magma"))
 #' }
 #' @export
-lut <- function(colors, reverse = FALSE) {
+lut <- function(colors, reverse = FALSE, black = FALSE) {
   if (!is.character(colors) || length(colors) == 0 || anyNA(colors)) {
     cli::cli_abort("{.arg colors} must be a colormap name or a vector of colours, not {.obj_type_friendly {colors}}.")
   }
   if (!rlang::is_bool(reverse)) {
     cli::cli_abort("{.arg reverse} must be {.code TRUE} or {.code FALSE}.")
+  }
+  if (!rlang::is_bool(black)) {
+    cli::cli_abort("{.arg black} must be {.code TRUE} or {.code FALSE}.")
   }
   if (length(colors) == 1) {
     name <- tolower(colors)
@@ -62,7 +70,7 @@ lut <- function(colors, reverse = FALSE) {
       cli::cli_abort("{.arg colors} contains invalid colour{?s}: {.val {bad}}.")
     }
   }
-  structure(list(colors = colors, reverse = reverse), class = "tidymontage_lut")
+  structure(list(colors = colors, reverse = reverse, black = black), class = "tidymontage_lut")
 }
 
 lut_names <- c("magma", "inferno", "plasma", "viridis", "cividis", "rocket", "mako", "turbo")
@@ -80,7 +88,7 @@ format.tidymontage_lut <- function(x, ...) {
   } else {
     paste0("c(", paste0("\"", x$colors, "\"", collapse = ", "), ")")
   }
-  paste0("lut(", cols, if (x$reverse) ", reverse = TRUE", ")")
+  paste0("lut(", cols, if (x$reverse) ", reverse = TRUE", if (isTRUE(x$black)) ", black = TRUE", ")")
 }
 
 #' @export
@@ -96,7 +104,18 @@ lut_table <- function(x) {
   } else {
     grDevices::colorRampPalette(x$colors)(256)
   }
-  if (x$reverse) rev(table) else table
+  if (x$reverse) table <- rev(table)
+  if (isTRUE(x$black)) table <- fade_from_black(table)
+  table
+}
+
+# The lowest tenth of a table, faded in from black.
+fade_from_black <- function(table, share = 0.1) {
+  n <- ceiling(length(table) * share) + 1
+  t <- seq(0, 1, length.out = n)
+  rgb <- grDevices::col2rgb(table[seq_len(n)])
+  table[seq_len(n)] <- grDevices::rgb(t(rgb) * t, maxColorValue = 255)
+  table
 }
 
 lut_low <- function(x) lut_table(x)[1]

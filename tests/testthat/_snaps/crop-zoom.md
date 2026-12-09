@@ -1,50 +1,59 @@
-# add_crop() and add_zoom() validate their arguments
+# add_crop() and add_zoom() find their regions in the data
 
+    Code
+      add_crop(tidymontage(montage_data(local_montage_images())))
+    Condition
+      Error in `add_crop()`:
+      ! The data has no crop.
+      i Mark it with `montage_gadget()` or `mark_crop()`.
+    Code
+      add_crop(m, "cell")
+    Condition
+      Error in `add_crop()`:
+      ! The data has no crop "cell".
+      i Marked: "crop".
+    Code
+      add_zoom(m)
+    Condition
+      Error in `add_zoom()`:
+      ! The data has several zooms; which one?
+      i Give its name: "a" and "b".
+    Code
+      add_zoom(m, "c")
+    Condition
+      Error in `add_zoom()`:
+      ! The data has no zoom "c".
+      i Marked: "a" and "b".
+    Code
+      add_zoom(add_zoom(m, "a"), "a")
+    Condition
+      Error in `add_zoom()`:
+      ! The zoom "a" is added already.
     Code
       add_crop(m, width = -1)
     Condition
       Error in `add_crop()`:
       ! `width` must be a single positive number.
     Code
-      add_crop(m, width = 1, center = c(0.5, 2))
-    Condition
-      Error in `add_crop()`:
-      ! Relative `center` values must be between 0 and 1.
-    Code
-      add_crop(m, width = 1, center = 0.5)
-    Condition
-      Error in `add_crop()`:
-      ! `center` must be `c(x, y)` or a data frame.
-    Code
-      add_crop(m, width = 1, center = data.frame(x = 0.5))
-    Condition
-      Error in `add_crop()`:
-      ! A `center` data frame needs numeric columns x and y.
-    Code
-      add_crop(m, width = 1, center = data.frame(genotype = "a", x = 0.5, y = 0.5))
-    Condition
-      Error in `add_crop()`:
-      ! `center` has column genotype that is not in the images tibble.
-    Code
-      add_crop(m, width = 1, units = "mm")
+      add_crop(m, units = "mm")
     Condition
       Error in `add_crop()`:
       ! `units` must be one of "um" or "px", not "mm".
       i Did you mean "um"?
     Code
-      add_zoom(m, width = 1, name = "full")
+      add_crop(m, angle = "a")
     Condition
-      Error in `add_zoom()`:
-      ! The view name "full" is already used.
+      Error in `add_crop()`:
+      ! `angle` must be a single number (degrees).
     Code
-      add_zoom(add_zoom(m, width = 1, name = "a"), width = 2, name = "a")
-    Condition
-      Error in `add_zoom()`:
-      ! The view name "a" is already used.
-    Code
-      add_zoom(m, width = 1, box = "some")
+      add_zoom(m, "a", box = "some")
     Condition
       Error in `add_zoom()`:
       ! `box` must be one of "all", "merge", or "none", not "some".
       i Did you mean "none"?
+    Code
+      add_zoom(m, "a", label = 1)
+    Condition
+      Error in `add_zoom()`:
+      ! `label` must be a single string or `NA`.
 

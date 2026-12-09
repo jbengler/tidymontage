@@ -63,29 +63,35 @@ montage_spec <- function(montage) {
     }
   }
   check_xy(spec$mapping$x, spec$mapping$y, call = NULL)
-  spec$zooms <- name_zooms(spec$zooms, spec$crop$name)
+  spec <- resolve_marks(spec, montage$data)
   spec
 }
 
-# Zooms without a name are "zoom", or "zoom 1", "zoom 2", ... if there are
-# several; with several, each is numbered in its box and panels.
-name_zooms <- function(zooms, main = NULL) {
-  n <- length(zooms)
-  for (k in seq_len(n)) {
-    z <- zooms[[k]]
-    z$name <- z$name %||% if (n == 1) "zoom" else paste("zoom", k)
-    z$label <- z$label %||% if (n == 1) NA_character_ else as.character(k)
-    zooms[[k]] <- z
+# Crop, zooms and arrows of the steps, with their positions from the data. A
+# zoom that follows the crop takes the angle of the montage's crop, or of the
+# data's crop if the montage shows the full images.
+resolve_marks <- function(spec, data) {
+  regions <- data$regions %||% list()
+  if (!is.null(spec$crop)) {
+    p <- spec$crop
+    spec$crop <- region_view(regions[[p$name]], width = p$width, height = p$height, units = p$units, angle = p$angle)
   }
-  names(zooms) <- vapply(zooms, `[[`, character(1), "name")
-  dup <- names(zooms)[duplicated(c(main %||% "full", names(zooms)))[-1]]
-  if (length(dup) > 0) {
-    cli::cli_abort(
-      "The view name {.val {dup[1]}} is used twice. Give the zooms other names with {.arg name}.",
-      call = NULL
-    )
-  }
-  zooms
+  crop <- data_crop(data)
+  parent <- spec$crop %||% if (!is.null(crop)) region_view(crop)
+  n <- length(spec$zooms)
+  spec$zooms <- lapply(spec$zooms, function(p) {
+    z <- region_view(regions[[p$name]], parent = parent, width = p$width, height = p$height, units = p$units, angle = p$angle)
+    z$box <- p$box
+    # with several zooms, each is numbered in its box and panels
+    z$label <- p$label %||% if (n == 1) NA_character_ else as.character(match(p$name, vapply(spec$zooms, `[[`, "", "name")))
+    z
+  })
+  names(spec$zooms) <- vapply(spec$zooms, `[[`, character(1), "name")
+  spec$arrows <- lapply(spec$arrows, function(p) {
+    p$at <- data$arrows[[p$name]]$at
+    p
+  })
+  spec
 }
 
 # Views: the main view (full image or crop) first, then the zooms.
@@ -94,8 +100,6 @@ montage_views <- function(spec) {
   main$main <- TRUE
   zooms <- lapply(spec$zooms, function(z) {
     z$main <- FALSE
-    # a zoom without an angle takes the angle of the crop it lies in
-    z$parent <- main
     z
   })
   views <- c(list(main), unname(zooms))

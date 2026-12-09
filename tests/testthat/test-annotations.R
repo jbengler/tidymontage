@@ -13,7 +13,7 @@ test_that("nice_length() picks 1, 2 or 5 times a power of ten", {
 })
 
 test_that("one scale bar per view, in the bottom-right panel", {
-  m <- tidymontage(local_montage_images()) |> adjust_layout(x = condition, y = channel) |>
+  m <- tidymontage(montage_data(local_montage_images())) |> adjust_layout(x = condition, y = channel) |>
     add_scale_bar()
   s <- build_space(m)
   expect_equal(nrow(s$scale_bars), 1)
@@ -27,9 +27,9 @@ test_that("one scale bar per view, in the bottom-right panel", {
 })
 
 test_that("scale bar lengths can be set per view", {
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3) |> adjust_layout(x = c(view, condition), y = channel)
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.3)) |>
+    add_crop() |>
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel)
   s <- build_space(add_scale_bar(m, c(crop = 0.2, zoom = 0.1)))
   expect_equal(nrow(s$scale_bars), 2)
   w <- s$panels$xmax[1] - s$panels$xmin[1]
@@ -41,7 +41,7 @@ test_that("scale bar lengths can be set per view", {
 })
 
 test_that("scale bars go on merges, in any corner", {
-  m <- tidymontage(local_montage_images()) |>
+  m <- tidymontage(montage_data(local_montage_images())) |>
     add_merge(C1, C2) |> adjust_layout(x = condition, y = channel)
   s <- build_space(add_scale_bar(m, 0.2, where = "merge", position = "topleft"))
   merges <- s$panels[s$panels$.is_merge, ]
@@ -51,14 +51,14 @@ test_that("scale bars go on merges, in any corner", {
   expect_equal(unique(s$scale_bars$label_vjust), 1)
 
   expect_warning(
-    build_space(add_scale_bar(adjust_layout(tidymontage(local_montage_images()), x = condition, y = channel), where = "merge")),
+    build_space(add_scale_bar(adjust_layout(tidymontage(montage_data(local_montage_images())), x = condition, y = channel), where = "merge")),
     "No panels match"
   )
 })
 
 test_that("scale bars need a pixel size and follow different magnifications", {
   expect_error(
-    build_space(add_scale_bar(adjust_layout(tidymontage(example_images()), x = condition, y = channel))),
+    build_space(add_scale_bar(adjust_layout(tidymontage(montage_data(example_images())), x = condition, y = channel))),
     "need a known pixel size"
   )
 
@@ -66,7 +66,7 @@ test_that("scale bars need a pixel size and follow different magnifications", {
   recs <- vctrs::vec_data(images$img)
   for (i in which(images$condition == "ko")) recs[[i]]$node$pixel_size <- 0.2
   images$img <- new_img(recs)
-  m <- tidymontage(images) |> adjust_layout(x = condition, y = channel) |> add_scale_bar(0.2)
+  m <- tidymontage(montage_data(images)) |> adjust_layout(x = condition, y = channel) |> add_scale_bar(0.2)
   expect_message(s <- build_space(m), "different magnifications")
   expect_equal(nrow(s$scale_bars), 4)
   bar_w <- s$scale_bars$xmax - s$scale_bars$xmin
@@ -74,9 +74,9 @@ test_that("scale bars need a pixel size and follow different magnifications", {
 })
 
 test_that("headers nest when several dimensions share an axis", {
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3) |> adjust_layout(x = c(view, condition), y = channel)
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.3)) |>
+    add_crop() |>
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel)
   s <- build_space(m)
   top <- s$labels[s$labels$angle == 0, ]
   expect_equal(top$label, c("crop", "zoom", "ctrl", "ko", "ctrl", "ko"))
@@ -93,7 +93,7 @@ test_that("headers nest when several dimensions share an axis", {
 })
 
 test_that("annotation verbs validate their arguments", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_snapshot(error = TRUE, {
     add_scale_bar(m, -1)
     add_scale_bar(m, c(1, 2))
@@ -105,7 +105,7 @@ test_that("annotation verbs validate their arguments", {
 })
 
 test_that("annotation steps print only non-default arguments", {
-  m <- tidymontage(example_images()) |>
+  m <- tidymontage(montage_data(example_images())) |>
     add_scale_bar() |>
     add_scale_bar(c(crop = 10, zoom = 2), where = "merge") |>
     add_scale_bar(outline = NA) |>
@@ -122,7 +122,7 @@ test_that("annotation steps print only non-default arguments", {
 })
 
 test_that("scale bars have an outline and a halo unless switched off", {
-  m <- tidymontage(local_montage_images()) |> adjust_layout(x = condition, y = channel)
+  m <- tidymontage(montage_data(local_montage_images())) |> adjust_layout(x = condition, y = channel)
   with_outline <- montage_elements(add_scale_bar(m))
   without <- montage_elements(add_scale_bar(m, outline = NA))
   # 12 halo copies of the label
@@ -135,11 +135,11 @@ test_that("scale bars have an outline and a halo unless switched off", {
 test_that("annotated montages render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images()) |>
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.3)) |>
     adjust_exposure(min = 0, max = "p100") |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3) |> adjust_layout(x = c(view, condition), y = channel) |>
+    add_crop() |>
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel) |>
     add_scale_bar()
   vdiffr::expect_doppelganger("annotated montage", drawing(m))
 })

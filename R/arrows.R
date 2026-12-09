@@ -11,59 +11,50 @@
 #' left at 45 degrees, and have the same size in every panel. By default they
 #' contrast with the panel: white on dark panels, black on light ones.
 #'
-#' Positions are given like the centers of [add_crop()]: relative to the full
-#' image by default (`0` = left or top edge, `1` = right or bottom edge), or
-#' with `units = "px"` as pixel coordinates of the full image, counted from 0
-#' as in ImageJ / Fiji. Calling `add_arrows()` again adds more arrowheads.
+#' The positions come from the data ([mark_arrows()]), in sets by name.
+#' Calling `add_arrows()` again adds further sets.
 #'
 #' @param montage A [tidymontage()] object.
-#' @param at Positions of the arrow tips: a numeric vector `c(x, y)` for one
-#'   arrowhead on every image, or a data frame with columns `x` and `y` and
-#'   columns of the images tibble to match on, e.g. `condition` or
-#'   `filepath`. A data frame can have several rows per image; images without
-#'   a matching row get no arrowheads.
+#' @param name Name of the set of arrowheads in the data. `NULL` (the
+#'   default) takes the set of the data, if it has only one.
 #' @param size Length of an arrowhead in mm.
-#' @param units Units of `at`: `"rel"` (relative, 0-1) or `"px"`.
 #' @param color Colour of the arrowheads. `NULL` (the default) picks white or
 #'   black, whichever contrasts with the panel.
 #'
 #' @returns The montage with the arrow step added.
 #' @examples
 #' \dontrun{
-#' arrows <- tibble::tribble(
-#'   ~condition, ~x,   ~y,
-#'   "ctrl",     0.48, 0.42,
-#'   "ctrl",     0.55, 0.38,
-#'   "ko",       0.41, 0.50
-#' )
-#' montage |> add_arrows(arrows)
+#' tidymontage(cells) |> add_arrows("vesicles")
 #' }
 #' @export
-add_arrows <- function(montage, at, size = 2, units = c("rel", "px"), color = NULL) {
+add_arrows <- function(montage, name = NULL, size = 2, color = NULL) {
   check_tidymontage(montage)
-  units <- rlang::arg_match(units)
-  check_center(at, units, montage$images, call = rlang::current_env(), arg = "at", several = TRUE)
+  sets <- montage$data$arrows
+  if (is.null(name)) {
+    if (length(sets) != 1) {
+      cli::cli_abort(c(
+        if (length(sets) == 0) "The data has no arrowheads." else "The data has several sets of arrowheads; which one?",
+        "i" = if (length(sets) == 0) "Mark them with {.fn montage_gadget} or {.fn mark_arrows}." else "Give its name: {.val {names(sets)}}."
+      ))
+    }
+    name <- names(sets)
+  } else if (!rlang::is_string(name) || is.null(sets[[name]])) {
+    cli::cli_abort(c(
+      "The data has no arrowheads {.val {name}}.",
+      "i" = if (length(sets) > 0) "Marked: {.val {names(sets)}}." else "Mark them with {.fn montage_gadget} or {.fn mark_arrows}."
+    ))
+  }
   check_number(size, "size")
   if (!is.null(color)) check_color(color, "color")
-  add_step(montage, new_step("add_arrows", list(at = at, size = size, units = units, color = color)))
+  add_step(montage, new_step("add_arrows", list(name = name, size = size, color = color)))
 }
 
 #' @export
 format.tidymontage_step_add_arrows <- function(x, ...) {
   p <- x$params
-  at <- if (is.numeric(p$at)) {
-    paste0("c(", paste(p$at, collapse = ", "), ")")
-  } else {
-    keys <- setdiff(names(p$at), c("x", "y"))
-    paste0(
-      "<", nrow(p$at), " ", plural(nrow(p$at), "position"),
-      if (length(keys) > 0) paste0(" by ", paste(keys, collapse = ", ")), ">"
-    )
-  }
   args <- c(
-    paste0("at = ", at),
+    encodeString(p$name, quote = "\""),
     if (p$size != 2) paste0("size = ", p$size),
-    if (p$units != "rel") paste0("units = \"", p$units, "\""),
     if (!is.null(p$color)) paste0("color = \"", p$color, "\"")
   )
   paste0("add_arrows(", paste(args, collapse = ", "), ")")
@@ -79,14 +70,11 @@ montage_arrows <- function(space, panels, images, arrows) {
   out <- list()
   for (i in seq_len(nrow(panels))) {
     row <- space$data[panels$.row[i], , drop = FALSE]
-    node <- vctrs::vec_data(images$img[panels$.sources[[i]][1]])[[1]]$node
     for (a in arrows) {
-      at <- arrow_positions(a$at, row)
-      if (nrow(at) == 0) next
       # 0-based pixel coordinates of the full image; pixel k spans [k, k + 1]
-      px <- if (a$units == "rel") at$x * node$size_x else at$x
-      py <- if (a$units == "rel") at$y * node$size_y else at$y
-      pt <- panel_point(panels, i, px, py)
+      at <- a$at[a$at$file == basename(row$filepath), , drop = FALSE]
+      if (nrow(at) == 0) next
+      pt <- panel_point(panels, i, at$x, at$y)
       x <- pt$x
       y <- pt$y
       inside <- x >= panels$xmin[i] & x <= panels$xmax[i] & y >= panels$ymin[i] & y <= panels$ymax[i]
@@ -101,20 +89,6 @@ montage_arrows <- function(space, panels, images, arrows) {
     return(NULL)
   }
   do.call(rbind, out)
-}
-
-# The rows of `at` that apply to an image (a row of the panel data).
-arrow_positions <- function(at, row) {
-  if (is.numeric(at)) {
-    return(data.frame(x = at[1], y = at[2]))
-  }
-  keys <- setdiff(intersect(names(at), names(row)), c("x", "y"))
-  hit <- rep(TRUE, nrow(at))
-  for (k in keys) {
-    hit <- hit & as.character(at[[k]]) == as.character(row[[k]])
-  }
-  hit[is.na(hit)] <- FALSE
-  data.frame(x = at$x[hit], y = at$y[hit])
 }
 
 # Corners of an arrowhead (mm, y down): the tip, then the two corners of its

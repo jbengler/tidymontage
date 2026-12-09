@@ -1,8 +1,8 @@
 hero_montage <- function(images, ...) {
-  tidymontage(images, x = condition, layout = layout_hero(...)) |>
+  tidymontage(test_data(crop = 0.6, zooms = 0.3, images = images), x = condition, layout = layout_hero(...)) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3)
+    add_crop() |>
+    add_zoom()
 }
 
 test_that("the hero shows the merge with the zoomed channels beside it", {
@@ -44,7 +44,7 @@ test_that("hero and side panels can be chosen with panel()", {
 })
 
 test_that("without merge or zoom, the hero uses the first channel and the main view", {
-  m <- tidymontage(local_montage_images(), x = condition, layout = "hero")
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, layout = "hero")
   p <- get_panels(m)
   expect_equal(p$channel[p$role == "hero"], c("C1", "C1"))
   expect_equal(unique(p$view), "full")
@@ -52,16 +52,16 @@ test_that("without merge or zoom, the hero uses the first channel and the main v
 })
 
 test_that("switching layouts keeps the mapping, channel and view in x/y are ignored", {
-  m <- tidymontage(local_montage_images(), x = c(condition, channel)) |> add_merge(C1, C2)
+  m <- tidymontage(montage_data(local_montage_images()), x = c(condition, channel)) |> add_merge(C1, C2)
   expect_message(p <- get_panels(adjust_layout(m, layout = "hero")), "arranges .*channel")
   expect_equal(max(p$col), 2)
 })
 
 test_that("the hero layout explains what is wrong", {
-  m <- tidymontage(local_montage_images(), layout = "hero")
+  m <- tidymontage(montage_data(local_montage_images()), layout = "hero")
   expect_error(get_panels(m), "exactly one hero panel")
   expect_error(
-    get_panels(add_merge(add_merge(tidymontage(local_montage_images(), x = condition, layout = "hero"), C1, C2), C1, C2, name = "m2")),
+    get_panels(add_merge(add_merge(tidymontage(montage_data(local_montage_images()), x = condition, layout = "hero"), C1, C2), C1, C2, name = "m2")),
     "can't choose between the merges"
   )
   expect_error(
@@ -108,13 +108,13 @@ test_that("side panels are labelled with their channel, outside the images", {
 })
 
 test_that("side panels that differ by view are labelled with the view", {
-  m <- tidymontage(local_montage_images(), x = condition, layout = layout_hero(
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.3), x = condition, layout = layout_hero(
     hero = panel(channel = "merge", view = "crop"),
     side = panel(channel = "merge", view = c("crop", "zoom"))
   )) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.3)
+    add_crop() |>
+    add_zoom()
   expect_equal(hero_space(m)$side_labels$label, rep(c("crop", "zoom"), 2))
 })
 
@@ -127,7 +127,7 @@ test_that("long labels below side panels wrap, or warn if they still don't fit",
   images <- local_montage_images()
   images$channel[images$channel == "C1"] <- "first channel"
   s <- hero_space(
-    tidymontage(images, x = condition, layout = layout_hero(position = "bottom"), width = 40, height = NA) |>
+    tidymontage(montage_data(images), x = condition, layout = layout_hero(position = "bottom"), width = 40, height = NA) |>
       add_merge(`first channel`, C2)
   )
   expect_match(s$side_labels$label[1], "\n")
@@ -137,7 +137,7 @@ test_that("rotated side labels wrap to the panel height", {
   images <- local_montage_images()
   images$channel[images$channel == "C1"] <- "first channel"
   s <- hero_space(
-    tidymontage(images, x = condition, layout = "hero") |>
+    tidymontage(montage_data(images), x = condition, layout = "hero") |>
       add_merge(`first channel`, C2)
   )
   expect_match(s$side_labels$label[1], "\\n")
@@ -145,7 +145,7 @@ test_that("rotated side labels wrap to the panel height", {
   side <- s$panels[s$panels$.role == "side", ]
   expect_equal(s$side_labels$x, side$xmax + 0.8)
   wide <- s$width
-  s1 <- hero_space(tidymontage(local_montage_images(), x = condition, layout = "hero") |> add_merge(C1, C2))
+  s1 <- hero_space(tidymontage(montage_data(local_montage_images()), x = condition, layout = "hero") |> add_merge(C1, C2))
   expect_equal(wide - s1$width, 2 * 7 * 0.3528 * 1.25)
 })
 
@@ -162,10 +162,11 @@ test_that("hero montages render consistently", {
 })
 
 strip_montage <- function(images, ...) {
-  tidymontage(images, x = condition, layout = layout_hero(..., stack = TRUE)) |>
+  d <- test_data(crop = 0.6, zooms = list(width = 0.4, height = 0.1), images = images)
+  tidymontage(d, x = condition, layout = layout_hero(..., stack = TRUE)) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.4, height = 0.1)
+    add_crop() |>
+    add_zoom()
 }
 
 test_that("stacked strips below the hero are as wide as the hero", {
@@ -199,10 +200,11 @@ test_that("stacked strips below the hero are as wide as the hero", {
 })
 
 test_that("stacked strips beside the hero are as high as the hero", {
-  m <- tidymontage(local_montage_images(), x = condition, layout = layout_hero(stack = TRUE, labels = FALSE)) |>
+  d <- test_data(crop = 0.6, zooms = list(width = 0.1, height = 0.4))
+  m <- tidymontage(d, x = condition, layout = layout_hero(stack = TRUE, labels = FALSE)) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.1, height = 0.4)
+    add_crop() |>
+    add_zoom()
   p <- get_panels(m)
   hero <- p[p$condition == "ctrl" & p$role == "hero", ]
   side <- p[p$condition == "ctrl" & p$role == "side", ]

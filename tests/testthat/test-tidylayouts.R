@@ -2,7 +2,7 @@ test_that("montages can be placed in tidylayouts layouts", {
   skip_if_not_installed("tidylayouts")
   skip_if_not(exists("as_layout_gtable", asNamespace("tidylayouts")))
   images <- local_montage_images()
-  m <- tidymontage(images) |>
+  m <- tidymontage(montage_data(images)) |>
     adjust_layout(x = condition, y = channel) |>
     add_color_legend("bottom")
   grDevices::pdf(NULL)

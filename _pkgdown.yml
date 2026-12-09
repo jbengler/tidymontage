@@ -14,6 +14,13 @@ reference:
 - contents:
   - starts_with("read_")
   - img-projection
+- title: Data and marks
+  desc: >
+    The images and where crops, zooms and arrowheads are on each of them.
+- contents:
+  - montage_data
+  - montage_gadget
+  - starts_with("mark_")
 - title: Create
 - contents:
   - starts_with("tidymontage")
@@ -31,7 +38,7 @@ reference:
   - lut
 - title: Preview
   desc: >
-    Find the ballpark for exposure and positions, then fine-tune the arguments.
+    Check exposure and positions.
 - contents:
   - starts_with("preview_")
 - title: Save

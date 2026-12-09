@@ -53,7 +53,7 @@ test_that("a range spanning channels warns, flat ranges are widened", {
 })
 
 test_that("adjust_exposure() validates its arguments", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_error(adjust_exposure(m, RFP = c(0, 1)), "Unknown channel")
   expect_error(adjust_exposure(m, DAPI = 5), "two values")
   expect_error(adjust_exposure(m, max = "high"), "must be a percentile")
@@ -61,7 +61,7 @@ test_that("adjust_exposure() validates its arguments", {
 })
 
 test_that("adjust_colors() validates its arguments", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_error(adjust_colors(m, RFP = "red"), "Unknown channel")
   expect_error(adjust_colors(m, DAPI = "notacolour"), "valid colour")
   expect_error(adjust_colors(m, "red"), "must be named")

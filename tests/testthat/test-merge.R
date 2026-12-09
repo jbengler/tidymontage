@@ -1,5 +1,5 @@
 test_that("add_merge() validates its arguments", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_snapshot(error = TRUE, {
     add_merge(m, DAPI)
     add_merge(m, DAPI, RFP)
@@ -11,16 +11,16 @@ test_that("add_merge() validates its arguments", {
 })
 
 test_that("merges print as calls", {
-  m <- tidymontage(example_images()) |> add_merge(DAPI, "GFP", name = "both")
+  m <- tidymontage(montage_data(example_images())) |> add_merge(DAPI, "GFP", name = "both")
   expect_equal(format(m$steps[[1]]), 'add_merge(DAPI, GFP, name = "both")')
   images <- example_images()
   images$channel[images$channel == "GFP"] <- "Alexa Fluor 488"
-  m <- tidymontage(images) |> add_merge(DAPI, `Alexa Fluor 488`)
+  m <- tidymontage(montage_data(images)) |> add_merge(DAPI, `Alexa Fluor 488`)
   expect_equal(format(m$steps[[1]]), 'add_merge(DAPI, `Alexa Fluor 488`, name = "merge")')
 })
 
 test_that("a merge is a virtual channel in the layout", {
-  p <- tidymontage(example_images()) |>
+  p <- tidymontage(montage_data(example_images())) |>
     add_merge(DAPI, GFP) |> adjust_layout(x = channel, y = condition) |>
     get_panels()
   expect_equal(p$channel, rep(c("DAPI", "GFP", "merge"), 2))
@@ -30,7 +30,7 @@ test_that("a merge is a virtual channel in the layout", {
 })
 
 test_that("merge members don't need their own panels", {
-  p <- tidymontage(example_images()) |>
+  p <- tidymontage(montage_data(example_images())) |>
     add_merge(DAPI, GFP) |> adjust_layout(x = condition, channel = "merge") |>
     get_panels()
   expect_equal(p$channel, c("merge", "merge"))
@@ -41,14 +41,14 @@ test_that("merges follow columns that are determined by the channel", {
   images <- example_images()
   images$target <- ifelse(images$channel == "DAPI", "nuclei", "protein")
   images$target <- factor(images$target, levels = c("protein", "nuclei"))
-  p <- tidymontage(images) |>
+  p <- tidymontage(montage_data(images)) |>
     add_merge(DAPI, GFP, name = "overlap") |> adjust_layout(x = condition, y = target) |>
     get_panels()
   expect_equal(as.character(p$target), rep(c("protein", "nuclei", "overlap"), each = 2))
 })
 
 test_that("merges need one image of each member per panel", {
-  m <- tidymontage(example_images()) |> add_merge(DAPI, GFP)
+  m <- tidymontage(montage_data(example_images())) |> add_merge(DAPI, GFP)
   expect_snapshot(error = TRUE, {
     get_panels(adjust_layout(m, x = channel))
     get_panels(adjust_layout(m, x = channel, y = condition, condition = "ko") |>
@@ -58,7 +58,7 @@ test_that("merges need one image of each member per panel", {
 
 test_that("merges blend tinted channels additively, with linked ranges", {
   images <- local_montage_images()
-  m <- tidymontage(images) |>
+  m <- tidymontage(montage_data(images)) |>
     adjust_colors(C1 = "#FF0000", C2 = "#0000FF") |>
     adjust_exposure(min = 0, max = 200, C2 = c(1000, 1200)) |>
     add_merge(C1, C2) |> adjust_layout(x = channel, y = condition)
@@ -93,7 +93,7 @@ test_that("merged colours are clipped, not wrapped", {
 test_that("merges render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images()) |>
+  m <- tidymontage(montage_data(local_montage_images())) |>
     adjust_exposure(min = 0, max = "p100") |>
     add_merge(C1, C2) |> adjust_layout(x = channel, y = condition)
   vdiffr::expect_doppelganger("channels and merge", drawing(m))

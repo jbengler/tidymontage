@@ -6,37 +6,50 @@ regions <- function(m) {
   p[, c("channel", "view", "condition", "px_xmin", "px_xmax", "px_ymin", "px_ymax")]
 }
 
+at <- function(x, y, ...) tibble::tibble(file = c("ctrl.tif", "ko.tif"), x = x, y = y, ...)
+
 test_that("crops have one size and positions per image", {
-  images <- local_montage_images()
-  m <- tidymontage(images) |> adjust_layout(x = condition, y = channel)
+  d <- montage_data(local_montage_images())
 
   # 0.4 um = 4 px, centered on the image center (5, 4)
-  r <- regions(add_crop(m, width = 0.4))
+  m <- tidymontage(mark_crop(d, "crop", width = 0.4, at = at(5, 4)), x = condition, y = channel)
+  r <- regions(add_crop(m))
   expect_equal(unique(r$view), "crop")
   expect_equal(unique(r$px_xmin), 4)
   expect_equal(unique(r$px_xmax), 7)
   expect_equal(unique(r$px_ymin), 3)
   expect_equal(unique(r$px_ymax), 6)
 
-  # pixel sizes and pixel centers (0-based, as in Fiji)
-  r <- regions(add_crop(m, width = 4, height = 2, units = "px", center = c(2, 2), center_units = "px"))
-  expect_equal(unique(r$px_xmin), 1)
-  expect_equal(unique(r$px_xmax), 4)
+  # pixel sizes, centers in pixels (0-based, as in Fiji), one per image
+  m <- tidymontage(mark_crop(d, "cell", width = 4, height = 2, units = "px", at = at(c(2, 6), 2)),
+                   x = condition, y = channel)
+  r <- regions(add_crop(m))
+  expect_equal(unique(r$view), "cell")
+  expect_equal(r$px_xmin[r$condition == "ctrl"], c(1, 1))
+  expect_equal(r$px_xmin[r$condition == "ko"], c(5, 5))
   expect_equal(unique(r$px_ymin), 2)
   expect_equal(unique(r$px_ymax), 3)
+})
 
-  # one center per condition
-  centers <- tibble::tibble(condition = c("ctrl", "ko"), x = c(0.3, 0.7), y = 0.5)
-  r <- regions(add_crop(m, width = 0.4, center = centers))
-  expect_equal(r$px_xmin[r$condition == "ctrl"], c(2, 2))
-  expect_equal(r$px_xmin[r$condition == "ko"], c(6, 6))
+test_that("add_crop() overrides size and angle for all images", {
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 0.6, height = 0.4, at = at(5, 4))
+  m <- tidymontage(d, x = condition, y = channel)
+  r <- regions(add_crop(m, width = 0.3))
+  # a side not given keeps the data's size
+  expect_equal(unique(r$px_xmax - r$px_xmin + 1), 3)
+  expect_equal(unique(r$px_ymax - r$px_ymin + 1), 4)
+  r <- regions(add_crop(m, width = 4, height = 4, units = "px"))
+  expect_equal(unique(r$px_xmax - r$px_xmin + 1), 4)
+  p <- get_panels(add_crop(m, angle = 30))
+  expect_equal(unique(p$angle), 30)
 })
 
 test_that("crops show the right pixels and keep the full-image display range", {
-  images <- local_montage_images()
-  m <- tidymontage(images) |>
+  d <- test_data(crop = 0.4)
+  m <- tidymontage(d) |>
     adjust_colors(C1 = "#FF0000") |>
-    add_crop(width = 0.4) |> adjust_layout(x = condition, y = channel)
+    add_crop() |> adjust_layout(x = condition, y = channel)
   b <- montage_build(m, dpi = 72)
   expect_equal(dim(b$rasters[[1]]), c(4, 4))
   # range from the full images: C1 values 0..79 (ctrl) and 100..179 (ko)
@@ -50,55 +63,53 @@ test_that("crops show the right pixels and keep the full-image display range", {
   expect_equal(red[1, 1], round((23 - lo) / (hi - lo) * 255))
 })
 
-test_that("regions beyond the image are moved inside with a warning", {
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.4, center = c(0, 1)) |> adjust_layout(x = condition, y = channel)
-  expect_warning(r <- regions(m), "moved inside")
-  expect_equal(unique(r$px_xmin), 1)
-  expect_equal(unique(r$px_ymax), 8)
-})
-
-test_that("crop problems are explained", {
-  m <- tidymontage(local_montage_images()) |> adjust_layout(x = condition, y = channel)
-  expect_error(regions(add_crop(m, width = 2)), "larger than the image")
-  centers <- tibble::tibble(condition = "ctrl", x = 0.5, y = 0.5)
-  expect_error(regions(add_crop(m, width = 0.4, center = centers)), "No center .* condition = ko")
-  centers <- tibble::tibble(condition = c("ctrl", "ctrl", "ko"), x = 0.5, y = 0.5)
-  expect_error(regions(add_crop(m, width = 0.4, center = centers)), "More than one center")
+test_that("regions beyond the image are an error", {
+  d <- montage_data(local_montage_images())
+  expect_error(mark_crop(d, "crop", width = 0.4, at = at(0, 8)), "reaches beyond the image")
+  expect_error(mark_crop(d, "crop", width = 2, at = at(5, 4)), "larger than the image")
+  # within half a pixel, the region is moved inside
+  m <- tidymontage(mark_crop(d, "crop", width = 0.4, height = 0.3, at = at(1.6, 4)), x = condition, y = channel)
+  expect_equal(unique(regions(add_crop(m))$px_xmin), 1)
+  # an override can push a region out
+  m <- tidymontage(mark_crop(d, "crop", width = 0.4, at = at(2, 4)), x = condition, y = channel)
+  expect_error(get_panels(add_crop(m, width = 0.6)), "reaches beyond the image")
 
   images <- example_images() # fake images without pixel size
+  files <- data_files(images)
   expect_error(
-    get_panels(adjust_layout(add_crop(tidymontage(images), width = 1), x = condition, y = channel)),
+    mark_crop(montage_data(images), "crop", width = 1, at = tibble::tibble(file = files$file, x = 2, y = 2)),
     "no known pixel size"
   )
 })
 
-test_that("add_crop() and add_zoom() validate their arguments", {
-  m <- tidymontage(example_images())
+test_that("add_crop() and add_zoom() find their regions in the data", {
+  d <- test_data(crop = 0.6, zooms = list(a = 0.2, b = 0.2))
+  m <- tidymontage(d)
   expect_snapshot(error = TRUE, {
+    add_crop(tidymontage(montage_data(local_montage_images())))
+    add_crop(m, "cell")
+    add_zoom(m)
+    add_zoom(m, "c")
+    add_zoom(add_zoom(m, "a"), "a")
     add_crop(m, width = -1)
-    add_crop(m, width = 1, center = c(0.5, 2))
-    add_crop(m, width = 1, center = 0.5)
-    add_crop(m, width = 1, center = data.frame(x = 0.5))
-    add_crop(m, width = 1, center = data.frame(genotype = "a", x = 0.5, y = 0.5))
-    add_crop(m, width = 1, units = "mm")
-    add_zoom(m, width = 1, name = "full")
-    add_zoom(add_zoom(m, width = 1, name = "a"), width = 2, name = "a")
-    add_zoom(m, width = 1, box = "some")
+    add_crop(m, units = "mm")
+    add_crop(m, angle = "a")
+    add_zoom(m, "a", box = "some")
+    add_zoom(m, "a", label = 1)
   })
 })
 
 test_that("a second crop replaces the first", {
-  m <- tidymontage(local_montage_images()) |>
+  m <- tidymontage(test_data(crop = 0.6)) |>
     add_crop(width = 0.4) |>
-    add_crop(width = 0.6) |> adjust_layout(x = condition, y = channel)
+    add_crop() |> adjust_layout(x = condition, y = channel)
   expect_equal(unique(regions(m)$px_xmax - regions(m)$px_xmin), 5)
 })
 
 test_that("zooms are views that are placed automatically, mapped or chosen", {
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.6) |>
-    add_zoom(width = 0.2, center = c(0.5, 0.5))
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.2)) |>
+    add_crop() |>
+    add_zoom()
   p <- get_panels(adjust_layout(m, x = condition, y = channel))
   expect_equal(p$view[p$row == 1], c("crop", "zoom", "crop", "zoom"))
 
@@ -112,15 +123,15 @@ test_that("zooms are views that are placed automatically, mapped or chosen", {
 })
 
 test_that("zoom boxes mark the region on the main panels", {
-  images <- local_montage_images()
   space <- function(m) {
     sp <- montage_spec(m)
     montage_layout_space(m, sp, montage_views(sp), call = NULL)
   }
   # the full images are 10 x 8 px, so the zoom needs the same shape: 5 x 4 px
-  m <- tidymontage(images) |>
+  d <- test_data(zooms = list(width = 0.5, height = 0.4))
+  m <- tidymontage(d) |>
     add_merge(C1, C2) |>
-    add_zoom(width = 0.5, height = 0.4, center = c(0.5, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel)
   s <- space(m)
   # one box per main panel: 2 conditions x 3 channels
   expect_equal(nrow(s$boxes), 6)
@@ -133,45 +144,51 @@ test_that("zoom boxes mark the region on the main panels", {
   expect_equal(s$boxes$ymin[1], p$ymin + 2 / 8 * h)
   expect_equal(s$boxes$ymax[1], p$ymin + 6 / 8 * h)
 
-  m_merge <- tidymontage(images) |>
+  m_merge <- tidymontage(d) |>
     add_merge(C1, C2) |>
-    add_zoom(width = 0.5, height = 0.4, box = "merge") |> adjust_layout(x = c(view, condition), y = channel)
+    add_zoom(box = "merge") |> adjust_layout(x = c(view, condition), y = channel)
   expect_equal(nrow(space(m_merge)$boxes), 2)
 
-  m_none <- tidymontage(images) |>
-    add_zoom(width = 0.5, height = 0.4, box = "none") |> adjust_layout(x = c(view, condition), y = channel)
+  m_none <- tidymontage(d) |>
+    add_zoom(box = "none") |> adjust_layout(x = c(view, condition), y = channel)
   expect_null(space(m_none)$boxes)
 })
 
 test_that("zooms reaching beyond the crop are an error", {
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.4, center = c(0.3, 0.5)) |>
-    add_zoom(width = 0.2, center = c(0.9, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
-  expect_error(get_panels(m), "reaches beyond the \"crop\" view")
-  # also with box = "none", and when only partly outside
-  m2 <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.4, center = c(0.3, 0.5)) |>
-    add_zoom(width = 0.2, center = c(0.45, 0.5), box = "none") |> adjust_layout(x = c(view, condition), y = channel)
-  expect_error(get_panels(m2), "reaches beyond")
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 0.4, at = at(3, 4))
+  expect_error(mark_zoom(d, "zoom", width = 0.2, at = at(9, 4)), "reaches beyond the crop")
+  # also when only partly outside
+  expect_error(mark_zoom(d, "zoom", width = 0.2, at = at(4.5, 4)), "reaches beyond the crop")
+  # and when the crop is marked later
+  z <- mark_zoom(montage_data(local_montage_images()), "zoom", width = 0.2, at = at(9, 4))
+  expect_error(mark_crop(z, "crop", width = 0.4, at = at(3, 4)), "reaches beyond the crop")
+  # or made smaller in the figure, also with box = "none"
+  d <- mark_zoom(d, "zoom", width = 0.2, at = at(4, 4))
+  m <- tidymontage(d, x = c(view, condition), y = channel) |>
+    add_crop(width = 0.2) |>
+    add_zoom(box = "none")
+  expect_error(get_panels(m), "reaches beyond the crop")
 })
 
 test_that("zooms within a rotated crop pass, rotated ones sticking out fail", {
-  images <- local_montage_images()
-  m <- tidymontage(images) |>
-    add_crop(width = 0.4, center = c(0.5, 0.5), angle = 30) |>
-    add_zoom(width = 0.2, center = c(0.5, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 0.4, at = at(5, 4, angle = 30))
+  m <- tidymontage(mark_zoom(d, "zoom", width = 0.2, at = at(5, 4)), x = c(view, condition), y = channel) |>
+    add_crop() |>
+    add_zoom()
   expect_no_error(get_panels(m))
-  m2 <- tidymontage(images) |>
-    add_crop(width = 0.4, center = c(0.5, 0.5)) |>
-    add_zoom(width = 0.38, center = c(0.5, 0.5), angle = 45) |> adjust_layout(x = c(view, condition), y = channel)
-  expect_error(get_panels(m2), "reaches beyond")
+  expect_error(
+    mark_zoom(d, "zoom", width = 0.38, at = at(5, 4, angle = 75), follow_crop = FALSE),
+    "reaches beyond"
+  )
 })
 
 test_that("crops and zooms of different shapes line up in rows and columns", {
   # views on columns: each column has its width, all rows one height
-  m <- tidymontage(local_montage_images()) |>
-    add_crop(width = 0.6, height = 0.4) |>
-    add_zoom(width = 0.2) |> adjust_layout(x = c(view, condition), y = channel)
+  m <- tidymontage(test_data(crop = list(width = 0.6, height = 0.4), zooms = 0.2)) |>
+    add_crop() |>
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel)
   p <- get_panels(m)
   w <- p$xmax - p$xmin
   h <- p$ymax - p$ymin
@@ -186,32 +203,33 @@ test_that("crops and zooms of different shapes line up in rows and columns", {
 })
 
 test_that("crop and zoom steps print as calls", {
-  centers <- tibble::tibble(condition = c("ctrl", "ko"), x = 0.5, y = 0.5)
-  m <- tidymontage(example_images()) |>
-    add_crop(width = 40, center = centers) |>
-    add_zoom(width = 8, height = 6, center = c(10, 20), center_units = "px", units = "px", box = "merge")
-  expect_equal(format(m$steps[[1]]), 'add_crop(width = 40, center = <2 centers by condition>, name = "crop")')
-  expect_equal(
-    format(m$steps[[2]]),
-    'add_zoom(width = 8, height = 6, center = c(10, 20), units = "px", center_units = "px", box = "merge")'
-  )
+  m <- tidymontage(test_data(crop = 0.6, zooms = 0.2)) |>
+    add_crop(width = 0.4, angle = 0) |>
+    add_zoom("zoom", width = 8, height = 6, units = "px", box = "merge")
+  expect_equal(format(m$steps[[1]]), 'add_crop("crop", width = 0.4, angle = 0)')
+  expect_equal(format(m$steps[[2]]), 'add_zoom("zoom", width = 8, height = 6, units = "px", box = "merge")')
 })
 
 test_that("crops and zooms render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images()) |>
+  d <- test_data(crop = list(width = 0.6, center = c(0.4, 0.5)), zooms = list(width = 0.2, center = c(0.45, 0.5)))
+  m <- tidymontage(d) |>
     adjust_exposure(min = 0, max = "p100") |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6, center = c(0.4, 0.5)) |>
-    add_zoom(width = 0.2, center = c(0.45, 0.5)) |> adjust_layout(x = c(view, condition), y = channel)
+    add_crop() |>
+    add_zoom() |> adjust_layout(x = c(view, condition), y = channel)
   vdiffr::expect_doppelganger("crop and zoom", drawing(m))
 })
 
-test_that("several zooms are named and numbered in order", {
-  m <- tidymontage(local_montage_images(), x = c(condition, view), channel = "C1") |>
-    add_zoom(width = 4, height = 3.2, center = c(0.3, 0.3), units = "px") |>
-    add_zoom(width = 4, height = 3.2, center = c(0.7, 0.6), units = "px", box = "none")
+test_that("several zooms are numbered in the order they are added", {
+  zooms <- list(
+    `zoom 1` = list(width = 4, height = 3.2, center = c(0.3, 0.3), units = "px"),
+    `zoom 2` = list(width = 4, height = 3.2, center = c(0.7, 0.6), units = "px")
+  )
+  m <- tidymontage(test_data(zooms = zooms), x = c(condition, view), channel = "C1") |>
+    add_zoom("zoom 1") |>
+    add_zoom("zoom 2", box = "none")
   s <- montage_layout_space(m, call = NULL)
   expect_equal(unique(s$panels$view), c("full", "zoom 1", "zoom 2"))
   # numbers in the boxes (only zoom 1 has boxes) and in the zoom panels
@@ -229,30 +247,33 @@ test_that("several zooms are named and numbered in order", {
   # the box is drawn over the squares in it
   expect_gt(match("zoom-boxes", names(el)), match("zoom-box-label-1", names(el)))
 
-  # one zoom: no number, named "zoom"
-  one <- tidymontage(local_montage_images(), x = c(condition, view), channel = "C1") |>
-    add_zoom(width = 4, height = 3.2, units = "px")
+  # the order of add_zoom() counts, not the data's
+  m2 <- tidymontage(test_data(zooms = zooms), x = c(condition, view), channel = "C1") |>
+    add_zoom("zoom 2") |>
+    add_zoom("zoom 1")
+  s <- montage_layout_space(m2, call = NULL)
+  expect_equal(unique(s$boxes$label[!is.na(s$boxes$label)]), c("1", "2"))
+
+  # one zoom: no number
+  one <- tidymontage(test_data(zooms = zooms["zoom 1"]), x = c(condition, view), channel = "C1") |>
+    add_zoom()
   s <- montage_layout_space(one, call = NULL)
   expect_null(s$zoom_labels)
   expect_true(all(is.na(s$boxes$label)))
-  expect_true("zoom" %in% s$panels$view)
 })
 
-test_that("zoom names and labels can be set", {
-  m <- tidymontage(local_montage_images(), x = c(condition, view), channel = "C1") |>
-    add_zoom(width = 4, height = 3.2, units = "px", name = "spine", label = "a") |>
-    add_zoom(width = 4, height = 3.2, center = c(0.7, 0.6), units = "px", label = NA)
+test_that("zoom labels can be set", {
+  zooms <- list(
+    spine = list(width = 4, height = 3.2, units = "px"),
+    head = list(width = 4, height = 3.2, center = c(0.7, 0.6), units = "px")
+  )
+  m <- tidymontage(test_data(zooms = zooms), x = c(condition, view), channel = "C1") |>
+    add_zoom("spine", label = "a") |>
+    add_zoom("head", label = NA)
   s <- montage_layout_space(m, call = NULL)
-  expect_equal(unique(s$panels$view), c("full", "spine", "zoom 2"))
+  expect_equal(unique(s$panels$view), c("full", "spine", "head"))
   expect_equal(unique(s$zoom_labels$label), "a")
   expect_equal(sort(unique(s$boxes$label), na.last = TRUE), c("a", NA))
-  expect_match(format(m$steps[[1]]), 'name = "spine", label = "a"', fixed = TRUE)
+  expect_match(format(m$steps[[1]]), '"spine", label = "a"', fixed = TRUE)
   expect_match(format(m$steps[[2]]), "label = NA", fixed = TRUE)
-
-  expect_error(add_zoom(m, width = 4, label = 1), "single string")
-  # an explicit name that the automatic names take
-  clash <- tidymontage(local_montage_images()) |>
-    add_zoom(width = 4, units = "px", name = "zoom 2") |>
-    add_zoom(width = 4, units = "px")
-  expect_error(montage_layout_space(clash, call = NULL), "used twice")
 })

@@ -31,5 +31,5 @@ format_setup <- function(setup) {
     args <- c(args, paste0("width = ", format(g$width)), paste0("height = ", format(g$height)))
     if (g$units != "mm") args <- c(args, paste0("units = \"", g$units, "\""))
   }
-  paste0("tidymontage(", paste(c("images", args), collapse = ", "), ")")
+  paste0("tidymontage(", paste(c("data", args), collapse = ", "), ")")
 }

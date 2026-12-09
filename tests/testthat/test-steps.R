@@ -1,5 +1,5 @@
 test_that("add_step() appends steps in order", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   m <- add_step(m, new_step("select_planes", list(z = "max", t = 1L)))
   m <- add_step(m, new_step("add_thing"))
 

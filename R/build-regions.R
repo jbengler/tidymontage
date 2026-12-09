@@ -11,17 +11,15 @@ montage_regions <- function(space, images, views, call = rlang::caller_env()) {
   panels <- space$panels
   first_source <- vapply(panels$.sources, `[`, integer(1), 1)
   nodes <- lapply(vctrs::vec_data(images$img[first_source]), `[[`, "node")
-  shifted <- character()
   outside <- list()
   regions <- lapply(seq_len(nrow(panels)), function(i) {
     view <- views[[panels$view[i]]]
     row <- space$data[panels$.row[i], , drop = FALSE]
     r <- view_region(view, row, nodes[[i]], call)
-    if (isTRUE(attr(r, "shifted"))) shifted <<- c(shifted, panel_where(row))
     if (!isTRUE(view$main) && !is.null(views[[1]]$width)) {
       crop <- view_region(views[[1]], row, nodes[[i]], call)
       if (!region_within(r, crop)) {
-        where <- if ("filepath" %in% names(row)) as.character(row$filepath) else panel_where(row)
+        where <- basename(row$filepath)
         outside[[view$name]] <<- unique(c(outside[[view$name]], where))
       }
     }
@@ -33,18 +31,9 @@ montage_regions <- function(space, images, views, call = rlang::caller_env()) {
     where <- outside[[1]]
     cli::cli_abort(
       c(
-        "The zoom {.val {zoom}} reaches beyond the {.val {main}} view.",
+        "The zoom {.val {zoom}} reaches beyond the crop {.val {main}}.",
         "x" = "Affected: {.file {where}}.",
-        "i" = "Move its center or make it smaller, or make the {.val {main}} view larger."
-      ),
-      call = call
-    )
-  }
-  if (length(shifted) > 0) {
-    cli::cli_warn(
-      c(
-        "Some regions reach beyond the image and were moved inside it.",
-        "i" = "Affected: {unique(shifted)}."
+        "i" = "Move it, make it smaller, or make the crop larger."
       ),
       call = call
     )
@@ -78,8 +67,8 @@ view_region <- function(view, row, node, call) {
     if (is.na(node$pixel_size)) {
       cli::cli_abort(
         c(
-          "The view {.val {view$name}} is sized in micrometres, but {panel_where(row)} has no known pixel size.",
-          "i" = "Use {.code units = \"px\"}, or set a pixel size."
+          "{.val {view$name}} is sized in micrometres, but the image {.file {basename(row$filepath)}} has no known pixel size.",
+          "i" = "Give the size in pixels, with {.code units = \"px\"}."
         ),
         call = call
       )
@@ -92,11 +81,21 @@ view_region <- function(view, row, node, call) {
   }
   center <- lookup_center(view, row, call)
   angle <- view_angle(view, row, call)
-  # relative 0-1 or 0-based pixel coordinates of the full image
-  cx <- if (view$center_units == "rel") center[1] * sx else center[1]
-  cy <- if (view$center_units == "rel") center[2] * sy else center[2]
+  # 0-based pixel coordinates of the full image
+  cx <- center[1]
+  cy <- center[2]
+  what <- paste(view$type %||% "view", encodeString(view$name, quote = "\""))
+  beyond <- function(how = "") {
+    cli::cli_abort(
+      c(
+        "The {what}{how} reaches beyond the image {.file {basename(row$filepath)}}.",
+        "i" = "Move its center or make it smaller."
+      ),
+      call = call
+    )
+  }
   if (angle != 0) {
-    # rotated regions are not moved inside the image: all corners must fit
+    # rotated regions: all corners must lie within the image
     x0 <- round(cx - w / 2) + 1
     y0 <- round(cy - h / 2) + 1
     r <- c(x0, x0 + w - 1, y0, y0 + h - 1)
@@ -104,52 +103,46 @@ view_region <- function(view, row, node, call) {
     attr(r, "cy") <- cy
     attr(r, "angle") <- angle
     k <- region_corners(r)
-    if (any(k$x < 0 | k$x > sx | k$y < 0 | k$y > sy)) {
-      cli::cli_abort(
-        c(
-          "The view {.val {view$name}}, rotated by {angle} degrees, reaches beyond the image of {panel_where(row)}.",
-          "i" = "Move its center or make it smaller."
-        ),
-        call = call
-      )
+    tol <- 1e-6
+    if (any(k$x < -tol | k$x > sx + tol | k$y < -tol | k$y > sy + tol)) {
+      beyond(paste0(", rotated by ", format_num(round(angle, 1)), " degrees,"))
     }
     return(r)
   }
   if (w > sx || h > sy) {
     cli::cli_abort(
-      "The view {.val {view$name}} ({w} x {h} px) is larger than the image ({sx} x {sy} px) of {panel_where(row)}.",
+      "The {what} ({w} x {h} px) is larger than the image {.file {basename(row$filepath)}} ({sx} x {sy} px).",
       call = call
     )
   }
-  x0 <- round(cx - w / 2) + 1
-  y0 <- round(cy - h / 2) + 1
-  x0n <- min(max(x0, 1), sx - w + 1)
-  y0n <- min(max(y0, 1), sy - h + 1)
-  upright_region(x0n, x0n + w - 1, y0n, y0n + h - 1, shifted = x0n != x0 || y0n != y0)
+  # whole pixels: a region within half a pixel of the edge is moved inside
+  if (cx - w / 2 < -0.5 || cx + w / 2 > sx + 0.5 || cy - h / 2 < -0.5 || cy + h / 2 > sy + 0.5) {
+    beyond()
+  }
+  x0 <- min(max(round(cx - w / 2) + 1, 1), sx - w + 1)
+  y0 <- min(max(round(cy - h / 2) + 1, 1), sy - h + 1)
+  upright_region(x0, x0 + w - 1, y0, y0 + h - 1)
 }
 
-upright_region <- function(x0, x1, y0, y1, shifted = FALSE) {
+upright_region <- function(x0, x1, y0, y1) {
   r <- c(x0, x1, y0, y1)
   attr(r, "cx") <- (x0 - 1 + x1) / 2
   attr(r, "cy") <- (y0 - 1 + y1) / 2
   attr(r, "angle") <- 0
-  attr(r, "shifted") <- shifted
   r
 }
 
-# The angle of a view for an image: its `angle` argument, else the angle
-# column of its centers, else that of the view it lies in (zooms inherit the
-# crop's angle), else 0. Degrees, counterclockwise as in ImageJ / Fiji.
+# The angle of a view for an image: its `angle` override, else the crop's
+# for a zoom that follows it, else the angle of its position on that image.
+# Degrees, counterclockwise as in ImageJ / Fiji.
 view_angle <- function(view, row, call) {
   if (!is.null(view$angle)) {
     a <- view$angle
-  } else if (is.data.frame(view$center) && "angle" %in% names(view$center)) {
-    a <- attr(lookup_center(view, row, call), "angle")
-    if (is.na(a)) a <- 0
-  } else if (!is.null(view$parent)) {
-    a <- view_angle(view$parent, row, call)
+  } else if (isTRUE(view$follow_crop)) {
+    a <- if (is.null(view$parent)) 0 else view_angle(view$parent, row, call)
   } else {
-    a <- 0
+    a <- attr(lookup_center(view, row, call), "angle")
+    if (is.null(a) || is.na(a)) a <- 0
   }
   a %% 360
 }
@@ -201,22 +194,14 @@ panel_point <- function(panels, i, px, py) {
   )
 }
 
+# The center of a view on an image (a row of the panel data), with its angle
+# as an attribute. Positions are looked up by file name.
 lookup_center <- function(view, row, call) {
   center <- view$center
-  if (is.numeric(center)) {
-    return(center)
-  }
-  keys <- setdiff(intersect(names(center), names(row)), c("x", "y", "angle"))
-  hit <- rep(TRUE, nrow(center))
-  for (k in keys) {
-    hit <- hit & as.character(center[[k]]) == as.character(row[[k]])
-  }
-  hit[is.na(hit)] <- FALSE
-  if (sum(hit) != 1) {
-    what <- paste0(keys, " = ", vapply(keys, function(k) as.character(row[[k]]), ""), collapse = ", ")
-    problem <- if (sum(hit) == 0) "No" else "More than one"
+  hit <- which(center$file == basename(row$filepath))
+  if (length(hit) != 1) {
     cli::cli_abort(
-      "{problem} center for the view {.val {view$name}} matches {what}.",
+      "The data has no position of {.val {view$name}} for {.file {basename(row$filepath)}}.",
       call = call
     )
   }

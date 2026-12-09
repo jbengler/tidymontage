@@ -1,7 +1,7 @@
 legend_space <- function(m) montage_layout_space(m, call = NULL)
 
 test_that("the legend lists the channels shown, with merge members, without merges", {
-  m <- tidymontage(local_montage_images(), x = condition, layout = "hero") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, layout = "hero") |>
     adjust_colors(C2 = "#00FFFF") |>
     add_merge(C1, C2) |>
     add_color_legend()
@@ -10,14 +10,14 @@ test_that("the legend lists the channels shown, with merge members, without merg
   expect_equal(lg$color, c("#FF00FF", "#00FFFF"))
 
   # only the merge is shown: its members are still listed
-  m <- tidymontage(local_montage_images(), x = condition, channel = "merge") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, channel = "merge") |>
     add_merge(C1, C2) |>
     add_color_legend()
   expect_equal(legend_space(m)$legend$label, c("C1", "C2"))
 })
 
 test_that("a legend on top or at the bottom adds height, on the right adds width", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   base <- legend_space(m)
   top <- legend_space(add_color_legend(m, "top"))
   bottom <- legend_space(add_color_legend(m, "bottom"))
@@ -49,12 +49,12 @@ test_that("a legend on top or at the bottom adds height, on the right adds width
 test_that("legend items don't overlap", {
   images <- local_montage_images()
   images$channel[images$channel == "C1"] <- "a much longer channel name"
-  lg <- legend_space(add_color_legend(tidymontage(images, x = condition)))$legend
+  lg <- legend_space(add_color_legend(tidymontage(montage_data(images), x = condition)))$legend
   expect_lt(lg$text_x[1] + text_width_mm(lg$label[1], 7), lg$xmin[2])
 })
 
 test_that("add_color_legend() validates and prints", {
-  m <- tidymontage(example_images())
+  m <- tidymontage(montage_data(example_images()))
   expect_error(add_color_legend(m, "left"))
   expect_error(add_color_legend(m, size = 0), "positive number")
   expect_equal(format(add_color_legend(m)$steps[[1]]), "add_color_legend()")
@@ -71,7 +71,7 @@ test_that("text widths are measured without leaving a device open", {
 test_that("legends render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images(), x = condition, layout = "hero") |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition, layout = "hero") |>
     adjust_exposure(min = 0, max = "p100") |>
     add_merge(C1, C2) |>
     add_color_legend("bottom")
@@ -80,7 +80,7 @@ test_that("legends render consistently", {
 
 test_that("legends go below or beside hero side labels, not on top of them", {
   for (pos in c("bottom", "right")) {
-    m <- tidymontage(local_montage_images(), x = condition, layout = layout_hero(position = pos)) |>
+    m <- tidymontage(montage_data(local_montage_images()), x = condition, layout = layout_hero(position = pos)) |>
       add_merge(C1, C2) |>
       add_color_legend(pos)
     s <- montage_layout_space(m, call = NULL)

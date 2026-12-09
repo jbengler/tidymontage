@@ -3,10 +3,16 @@
 
 rot_space <- function(m) montage_layout_space(m, call = NULL)
 ramp <- matrix(0:79, 8, 10, byrow = TRUE)
+at <- function(x, y, ...) tibble::tibble(file = c("ctrl.tif", "ko.tif"), x = x, y = y, ...)
+
+crop_montage <- function(width, angle = 0, ..., x = condition, env = parent.frame()) {
+  d <- montage_data(local_montage_images(env)) |>
+    mark_crop("crop", width = width, ..., units = "px", at = at(5, 4, angle = angle))
+  tidymontage(d, x = {{ x }}, channel = "C1") |> add_crop()
+}
 
 test_that("rotated regions sample the image along the rotated grid", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, center = c(5, 4), units = "px", center_units = "px", angle = 30)
+  m <- crop_montage(4, angle = 30)
   p <- rot_space(m)$panels
   expect_equal(p$.angle, c(30, 30))
   out <- panel_pixels(ramp, p, 1)
@@ -27,17 +33,14 @@ test_that("rotated regions sample the image along the rotated grid", {
 })
 
 test_that("a quarter turn rotates the pixels exactly", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, center = c(5, 4), units = "px", center_units = "px", angle = 90)
-  p <- rot_space(m)$panels
+  p <- rot_space(crop_montage(4, angle = 90))$panels
   block <- ramp[3:6, 4:7]
   # the panel's x axis points up the image, its y axis to the right
   expect_equal(panel_pixels(ramp, p, 1), t(block)[, 4:1])
 })
 
 test_that("upright regions are unchanged", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, center = c(5, 4), units = "px", center_units = "px")
+  m <- crop_montage(4)
   p <- rot_space(m)$panels
   expect_equal(p$.angle, c(0, 0))
   expect_equal(panel_pixels(ramp, p, 1), ramp[3:6, 4:7])
@@ -45,42 +48,52 @@ test_that("upright regions are unchanged", {
 })
 
 test_that("angles can differ per image and must keep the region inside", {
-  centers <- data.frame(condition = c("ctrl", "ko"), x = 0.5, y = 0.5, angle = c(20, -45))
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, center = centers, units = "px")
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 4, units = "px", at = at(5, 4, angle = c(20, -45)))
+  m <- tidymontage(d, x = condition, channel = "C1") |> add_crop()
   expect_equal(get_panels(m)$angle, c(20, 315))
-  expect_equal(format(m$steps[[1]]), 'add_crop(width = 4, center = <2 centers and angles by condition>, units = "px", name = "crop")')
 
-  # corners of a 8 x 8 region at 45 degrees reach beyond the 10 x 8 image
-  far <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 6, units = "px", angle = 45)
-  expect_error(rot_space(far), "reaches beyond the image")
+  # corners of a 6 x 6 region at 45 degrees reach beyond the 10 x 8 image
+  expect_error(crop_montage(6, angle = 45), "rotated by 45 degrees, reaches beyond the image")
 })
 
-test_that("zooms inherit the crop's angle unless given one", {
-  base <- tidymontage(local_montage_images(), x = c(condition, view), channel = "C1") |>
-    add_crop(width = 6, height = 4, units = "px", angle = 10)
-  m <- base |> add_zoom(width = 3, height = 2, units = "px")
-  s <- rot_space(m)
+test_that("zooms follow the crop's angle unless they have their own", {
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 6, height = 4, units = "px", at = at(5, 4, angle = 10)) |>
+    mark_zoom("follows", width = 3, height = 2, units = "px", at = at(5, 4)) |>
+    mark_zoom("own", width = 3, height = 2, units = "px", at = at(5, 4, angle = 0), follow_crop = FALSE)
+  base <- tidymontage(d, x = c(condition, view), channel = "C1") |> add_crop()
+  s <- rot_space(add_zoom(base, "follows"))
   expect_equal(unique(s$panels$.angle), 10)
   # the box sits square in the crop panel
   b <- s$boxes[1, ]
   expect_equal(c(b$y1, b$x2, b$y3, b$x4), c(b$y2, b$x3, b$y4, b$x1))
 
-  m <- base |> add_zoom(width = 3, height = 2, units = "px", angle = 0)
-  s <- rot_space(m)
-  expect_equal(s$panels$.angle[s$panels$view == "zoom"], c(0, 0))
+  s <- rot_space(add_zoom(base, "own"))
+  expect_equal(s$panels$.angle[s$panels$view == "own"], c(0, 0))
   # tilted by -10 degrees relative to the crop: the top edge falls to the right
   b <- s$boxes[1, ]
   expect_gt(b$y2, b$y1)
   expect_equal(atan2(b$y2 - b$y1, b$x2 - b$x1) * 180 / pi, 10)
-  expect_equal(format(m$steps[[2]]), 'add_zoom(width = 3, height = 2, center = c(0.5, 0.5), units = "px", angle = 0)')
+
+  # an angle override of the crop turns the zooms that follow it
+  s <- rot_space(add_zoom(add_crop(base, angle = 0), "follows"))
+  expect_equal(unique(s$panels$.angle), 0)
+  # without the crop in the figure, they follow the data's crop
+  s <- rot_space(add_zoom(tidymontage(d, x = c(condition, view), channel = "C1"), "follows"))
+  expect_equal(s$panels$.angle[s$panels$view == "follows"], c(10, 10))
+  # an override of the zoom's angle wins
+  s <- rot_space(add_zoom(base, "follows", angle = 0))
+  expect_equal(s$panels$.angle[s$panels$view == "follows"], c(0, 0))
 })
 
 test_that("arrowheads and previews follow rotated regions", {
-  m <- tidymontage(local_montage_images(), x = condition, channel = "C1") |>
-    add_crop(width = 4, center = c(5, 4), units = "px", center_units = "px", angle = 30) |>
-    add_arrows(c(5, 4), units = "px")
+  d <- montage_data(local_montage_images()) |>
+    mark_crop("crop", width = 4, units = "px", at = at(5, 4, angle = 30)) |>
+    mark_arrows("center", at = at(5, 4))
+  m <- tidymontage(d, x = condition, channel = "C1") |>
+    add_crop() |>
+    add_arrows()
   s <- rot_space(m)
   p <- s$panels
   # the crop's center is the panel's center
@@ -93,14 +106,13 @@ test_that("arrowheads and previews follow rotated regions", {
   expect_false(isTRUE(all.equal(pv$y1, pv$y2)))
 })
 
-test_that("angle is validated", {
-  m <- tidymontage(example_images())
-  expect_error(add_crop(m, width = 1, angle = "a"), "single number")
-  expect_error(add_zoom(m, width = 1, angle = c(1, 2)), "single number")
-  centers <- data.frame(condition = c("ctrl", "ko"), x = 0.5, y = 0.5, angle = 10)
-  expect_error(add_crop(m, width = 1, center = centers, angle = 5), "not both")
-  centers$angle <- "a"
-  expect_error(add_crop(m, width = 1, center = centers), "must be numeric")
+test_that("angles are validated", {
+  d <- montage_data(local_montage_images())
+  expect_error(mark_crop(d, "crop", width = 0.4, at = at(5, 4, angle = "a")), "must be numeric")
+  expect_error(mark_zoom(d, "zoom", width = 0.4, at = at(5, 4, angle = 3)), "can't have angles")
+  m <- tidymontage(test_data(crop = 0.4, zooms = 0.2))
+  expect_error(add_crop(m, angle = "a"), "single number")
+  expect_error(add_zoom(m, angle = c(1, 2)), "single number")
   # arrows have no angle
-  expect_error(add_arrows(m, data.frame(x = 0.5, y = 0.5, angle = 1)), "not in the images tibble")
+  expect_error(mark_arrows(d, "a", at = at(5, 4, angle = 1)), "can't have the column")
 })

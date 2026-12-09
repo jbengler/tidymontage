@@ -16,7 +16,7 @@ test_that("light adds colours, black channels invert on white", {
 })
 
 test_that("black channels are drawn inverted on white, others on black", {
-  m <- tidymontage(local_montage_images(), x = condition) |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |>
     adjust_colors(C1 = "black") |>
     adjust_exposure(min = 0, max = "p100")
   p <- get_panels(m)
@@ -33,7 +33,7 @@ test_that("black channels are drawn inverted on white, others on black", {
 
 test_that("merges are always on black; black members use their original colour", {
   images <- local_montage_images() # original colours: C1 magenta, C2 green
-  m <- tidymontage(images, x = condition, channel = c("C1", "plain", "custom")) |>
+  m <- tidymontage(montage_data(images), x = condition, channel = c("C1", "plain", "custom")) |>
     adjust_colors(C1 = "black", C2 = "black") |>
     add_merge(C1, C2, name = "plain") |>
     add_merge(C1, C2, name = "custom", colors = c(C2 = "red"))
@@ -47,15 +47,15 @@ test_that("merges are always on black; black members use their original colour",
 test_that("a member that stays black in a merge gives a warning", {
   images <- local_montage_images()
   images$color[images$channel == "C1"] <- "#000000"
-  m <- tidymontage(images, x = condition) |> add_merge(C1, C2)
+  m <- tidymontage(montage_data(images), x = condition) |> add_merge(C1, C2)
   expect_warning(montage_layout_space(m, call = NULL), "invisible on the black background")
-  expect_silent(montage_layout_space(add_merge(tidymontage(images, x = condition), C1, C2, colors = c(C1 = "blue")), call = NULL))
+  expect_silent(montage_layout_space(add_merge(tidymontage(montage_data(images), x = condition), C1, C2, colors = c(C1 = "blue")), call = NULL))
 })
 
 test_that("zoom boxes and frames contrast with white panels", {
-  m <- tidymontage(local_montage_images(), x = c(condition, view)) |>
+  m <- tidymontage(test_data(zooms = list(width = 0.5, height = 0.4)), x = c(condition, view)) |>
     adjust_colors(C1 = "black") |>
-    add_zoom(width = 0.5, height = 0.4)
+    add_zoom()
   s <- montage_layout_space(m, call = NULL)
   expect_equal(sort(unique(s$boxes$color)), c("black", "white"))
 
@@ -65,7 +65,7 @@ test_that("zoom boxes and frames contrast with white panels", {
 
 test_that("the legend leaves out black channels and lists their merge colours", {
   images <- local_montage_images()
-  base <- tidymontage(images, x = condition) |> adjust_colors(C1 = "black", C2 = "black")
+  base <- tidymontage(montage_data(images), x = condition) |> adjust_colors(C1 = "black", C2 = "black")
 
   # one merge: plain channel names with the merge colours
   lg <- montage_layout_space(add_color_legend(add_merge(base, C1, C2, colors = c(C2 = "red"))), call = NULL)$legend
@@ -81,15 +81,15 @@ test_that("the legend leaves out black channels and lists their merge colours", 
   expect_equal(lg$label, c("C1", "a: C2", "b: C2"))
 
   # a merge colour that only differs from a visible channel colour keeps the prefix
-  m <- tidymontage(images, x = condition) |> add_merge(C1, C2, colors = c(C2 = "red")) |> add_color_legend()
+  m <- tidymontage(montage_data(images), x = condition) |> add_merge(C1, C2, colors = c(C2 = "red")) |> add_color_legend()
   expect_equal(montage_layout_space(m, call = NULL)$legend$label, c("C1", "C2", "merge: C2"))
 })
 
 test_that("a legend with only black channels is left out, without space", {
-  m <- add_color_legend(tidymontage(local_montage_images(), x = condition) |> adjust_colors(C1 = "black", C2 = "black"))
+  m <- add_color_legend(tidymontage(montage_data(local_montage_images()), x = condition) |> adjust_colors(C1 = "black", C2 = "black"))
   s <- montage_layout_space(m, call = NULL)
   expect_null(s$legend)
-  s0 <- montage_layout_space(tidymontage(local_montage_images(), x = condition) |> adjust_colors(C1 = "black", C2 = "black"), call = NULL)
+  s0 <- montage_layout_space(tidymontage(montage_data(local_montage_images()), x = condition) |> adjust_colors(C1 = "black", C2 = "black"), call = NULL)
   expect_equal(s$height, s0$height)
 })
 
@@ -97,13 +97,13 @@ test_that("wide legends wrap into rows", {
   images <- local_montage_images()
   images$channel[images$channel == "C1"] <- "a very long first channel name"
   images$channel[images$channel == "C2"] <- "an even longer second channel name"
-  m <- tidymontage(images, x = condition, width = 40, height = NA) |> add_color_legend("bottom")
+  m <- tidymontage(montage_data(images), x = condition, width = 40, height = NA) |> add_color_legend("bottom")
   lg <- montage_layout_space(m, call = NULL)$legend
   expect_equal(length(unique(lg$text_y)), 2)
 })
 
 test_that("add_merge() validates merge colours", {
-  m <- tidymontage(local_montage_images())
+  m <- tidymontage(montage_data(local_montage_images()))
   expect_snapshot(error = TRUE, {
     add_merge(m, C1, C2, colors = "red")
     add_merge(m, C1, C2, colors = c(C3 = "red"))
@@ -118,7 +118,7 @@ test_that("add_merge() validates merge colours", {
 test_that("ink montages render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images(), x = condition) |>
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |>
     adjust_exposure(min = 0, max = "p100") |>
     adjust_colors(C1 = "black", C2 = "black") |>
     add_merge(C1, C2, colors = c(C2 = "red")) |>

@@ -4,7 +4,7 @@
 \alias{lut}
 \title{Colour lookup tables (colormaps)}
 \usage{
-lut(colors, reverse = FALSE)
+lut(colors, reverse = FALSE, black = FALSE)
 }
 \arguments{
 \item{colors}{The name of a colormap, or a vector of two or more colours.
@@ -14,6 +14,11 @@ Colormaps are the perceptually uniform maps of the viridisLite package:
 upper end of the display range, for example \code{c("black", "red", "yellow")}.}
 
 \item{reverse}{If \code{TRUE}, the map runs the other way round.}
+
+\item{black}{If \code{TRUE}, the map starts at black: it fades in from black
+over the lowest tenth of the display range, so background is black
+rather than, for viridis, dark purple. The rest of the map is unchanged.
+Maps such as magma and inferno start near black already.}
 }
 \value{
 A \code{tidymontage_lut} object.
@@ -40,6 +45,7 @@ its own panels, a LUT channel is drawn on the first colour of its map, and
 \examples{
 lut("magma")
 lut("viridis", reverse = TRUE)
+lut("viridis", black = TRUE)
 lut(c("black", "darkred", "orange", "white"))
 
 \dontrun{

@@ -2,7 +2,7 @@
 % Please edit documentation in R/preview.R
 \name{preview_positions}
 \alias{preview_positions}
-\title{Preview positions for crops and zooms}
+\title{Preview positions of crops and zooms}
 \usage{
 preview_positions(montage, ...)
 }
@@ -16,16 +16,16 @@ preview_positions(montage, ...)
 A montage with the coordinates. Print it to see them.
 }
 \description{
-Shows the full images with relative coordinates: axes from 0 to 1 below and
-to the right of each image, and faint grid lines in steps of 0.1. Read off
-the center of the region you want and use it in \code{\link[=add_crop]{add_crop()}} or
-\code{\link[=add_zoom]{add_zoom()}}. If the montage has a crop or zoom already, its current region
-is outlined and labelled, which also shows its size.
+Shows the full images with pixel coordinates, as \code{\link[=mark_crop]{mark_crop()}} and
+\code{\link[=mark_zoom]{mark_zoom()}} take them: axes below and to the right of each image and
+faint grid lines, counted from 0 at the top-left corner as in ImageJ /
+Fiji. The crop and zooms of the montage are outlined and labelled, which
+also shows their size. To move them, use \code{\link[=montage_gadget]{montage_gadget()}}.
 }
 \details{
 One image is shown per block of the montage (the columns mapped to \code{x} and
-\code{y}, e.g. one per condition), as positions are usually chosen per block.
-The merge is shown if the montage has one, otherwise the first channel.
+\code{y}, e.g. one per condition). The merge is shown if the montage has one,
+otherwise the first channel.
 }
 \examples{
 \dontrun{

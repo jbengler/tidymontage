@@ -53,3 +53,33 @@ montage_elements <- function(montage, dpi = 72) {
   grob <- montage_grob(montage_build(montage, dpi = dpi))
   stats::setNames(grob$children, vapply(grob$children, function(g) g$name, character(1)))
 }
+
+# Montage data of the local test images (two files, 10 x 8 px of 0.1 um)
+# with regions marked at the same relative center on every image. `crop`
+# and each zoom are a width (um) or a list(width, height, center (relative),
+# units, angle, follow_crop); `zooms` is one zoom or a named list of them.
+test_data <- function(crop = NULL, zooms = NULL, arrows = NULL, images = NULL, env = parent.frame()) {
+  images <- images %||% local_montage_images(env)
+  d <- montage_data(images)
+  if (!is.null(crop)) d <- mark_test_region(d, "crop", "crop", crop)
+  if (is.numeric(zooms) || (is.list(zooms) && !is.null(zooms$width))) zooms <- list(zoom = zooms)
+  for (nm in names(zooms)) d <- mark_test_region(d, "zoom", nm, zooms[[nm]])
+  if (!is.null(arrows)) d <- mark_arrows(d, "arrows", arrows)
+  d
+}
+
+mark_test_region <- function(d, type, name, spec) {
+  if (is.numeric(spec)) spec <- list(width = spec)
+  f <- data_files(d$images)
+  center <- spec$center %||% c(0.5, 0.5)
+  at <- tibble::tibble(file = f$file, x = center[1] * f$size_x, y = center[2] * f$size_y)
+  if (!is.null(spec$angle)) at$angle <- rep_len(spec$angle, nrow(at))
+  args <- list(d, name, width = spec$width, height = spec$height %||% spec$width, at = at,
+               units = spec$units %||% "um")
+  if (type == "zoom") {
+    args$follow_crop <- spec$follow_crop %||% is.null(spec$angle)
+    do.call(mark_zoom, args)
+  } else {
+    do.call(mark_crop, args)
+  }
+}

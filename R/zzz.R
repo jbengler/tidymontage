@@ -12,6 +12,9 @@ as_layout_gtable.tidymontage <- function(x, ...) {
 
 .onLoad <- function(libname, pkgname) {
   s3_register("tidylayouts::as_layout_gtable", "tidymontage")
+  for (verb in c("filter", "mutate", "arrange", "summarise")) {
+    s3_register(paste0("dplyr::", verb), "montage_data")
+  }
   invisible()
 }
 

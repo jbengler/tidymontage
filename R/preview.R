@@ -100,9 +100,11 @@ preview_exposure <- function(montage, channel, ...) {
   rows$display_max <- hi[grid$j]
   rows$.outline <- grid$i == min_steps$current & grid$j == max_steps$current
 
-  preview <- tidymontage(rows, x = max_option, y = min_option)
+  preview <- tidymontage(with_images(montage, rows), x = max_option, y = min_option)
   if (length(spec$colors) > 0) preview <- add_step(preview, new_step("adjust_colors", spec$colors))
-  if (!is.null(spec$crop)) preview <- add_step(preview, new_step("add_crop", spec$crop))
+  for (step in montage$steps) {
+    if (step$type == "add_crop") preview <- add_step(preview, step)
+  }
 
   shown <- if ("filepath" %in% names(candidates)) basename(candidates$filepath[selected]) else paste("image", selected)
   cli::cli_inform(c(
@@ -127,17 +129,17 @@ format_percentile <- function(x) {
   paste0("p", format(signif(x, 4), drop0trailing = TRUE, trim = TRUE, scientific = FALSE))
 }
 
-#' Preview positions for crops and zooms
+#' Preview positions of crops and zooms
 #'
-#' Shows the full images with relative coordinates: axes from 0 to 1 below and
-#' to the right of each image, and faint grid lines in steps of 0.1. Read off
-#' the center of the region you want and use it in [add_crop()] or
-#' [add_zoom()]. If the montage has a crop or zoom already, its current region
-#' is outlined and labelled, which also shows its size.
+#' Shows the full images with pixel coordinates, as [mark_crop()] and
+#' [mark_zoom()] take them: axes below and to the right of each image and
+#' faint grid lines, counted from 0 at the top-left corner as in ImageJ /
+#' Fiji. The crop and zooms of the montage are outlined and labelled, which
+#' also shows their size. To move them, use [montage_gadget()].
 #'
 #' One image is shown per block of the montage (the columns mapped to `x` and
-#' `y`, e.g. one per condition), as positions are usually chosen per block.
-#' The merge is shown if the montage has one, otherwise the first channel.
+#' `y`, e.g. one per condition). The merge is shown if the montage has one,
+#' otherwise the first channel.
 #'
 #' @param montage A [tidymontage()] object.
 #' @param ... Conditions that pick images, as in `dplyr::filter()`, e.g.
@@ -171,7 +173,7 @@ preview_positions <- function(montage, ...) {
   }
 
   preview <- rlang::inject(
-    tidymontage(images, x = c(!!!rlang::syms(blocks)), channel = !!channel, gap = 7)
+    tidymontage(with_images(montage, images), x = c(!!!rlang::syms(blocks)), channel = !!channel, gap = 9)
   )
   for (step in montage$steps) {
     if (step$type %in% c("add_merge", "add_overlap", "adjust_colors", "adjust_exposure", "rename_channels")) {
@@ -180,6 +182,14 @@ preview_positions <- function(montage, ...) {
   }
   views <- montage_views(spec)
   add_step(preview, new_step("preview_positions", list(crop = spec$crop, zooms = unname(views[-1]), view_labels = spec$view_labels)))
+}
+
+# The data of a montage with other images, for previews.
+with_images <- function(montage, images) {
+  data <- montage$data
+  data$images <- tibble::as_tibble(images)
+  class(data) <- "montage_data"
+  data
 }
 
 # Grid lines, axis labels and region outlines of a positions preview (mm).
@@ -192,18 +202,25 @@ preview_positions_overlay <- function(panels, data, images, pp, call) {
     w <- p$xmax - p$xmin
     h <- p$ymax - p$ymin
     ink <- ink_on(p$.background)
-    at <- seq(0.1, 0.9, by = 0.1)
+    node <- vctrs::vec_data(images$img[p$.sources[[1]]])[[1]]$node
+    # pixel coordinates: grid lines at round numbers, every other one labelled
+    bx <- pixel_breaks(node$size_x)
+    by <- pixel_breaks(node$size_y)
+    gx <- bx[bx > 0 & bx < node$size_x]
+    gy <- by[by > 0 & by < node$size_y]
     lines[[i]] <- rbind(
-      data.frame(x = p$xmin + at * w, xend = p$xmin + at * w, y = p$ymin, yend = p$ymax, color = ink),
-      data.frame(x = p$xmin, xend = p$xmax, y = p$ymin + at * h, yend = p$ymin + at * h, color = ink)
+      data.frame(x = p$xmin + gx / node$size_x * w, xend = p$xmin + gx / node$size_x * w, y = p$ymin, yend = p$ymax, color = ink),
+      data.frame(x = p$xmin, xend = p$xmax, y = p$ymin + gy / node$size_y * h, yend = p$ymin + gy / node$size_y * h, color = ink)
     )
-    labels_at <- seq(0, 1, by = 0.2)
+    lx <- bx[seq(1, length(bx), by = 2)]
+    # the bottom edge is labelled on the x axis
+    ly <- by[seq(1, length(by), by = 2)]
+    ly <- ly[ly < node$size_y]
     ticks[[i]] <- rbind(
-      data.frame(label = as.character(labels_at), x = p$xmin + labels_at * w, y = p$ymax + 0.6, hjust = 0.5, vjust = 1),
-      data.frame(label = as.character(labels_at), x = p$xmax + 0.6, y = p$ymin + labels_at * h, hjust = 0, vjust = 0.5)
+      data.frame(label = format_num(lx), x = p$xmin + lx / node$size_x * w, y = p$ymax + 0.6, hjust = 0.5, vjust = 1),
+      data.frame(label = format_num(ly), x = p$xmax + 0.6, y = p$ymin + ly / node$size_y * h, hjust = 0, vjust = 0.5)
     )
     row <- data[p$.row, , drop = FALSE]
-    node <- vctrs::vec_data(images$img[p$.sources[[1]]])[[1]]$node
     for (view in c(list(pp$crop), pp$zooms)) {
       if (is.null(view)) next
       r <- tryCatch(view_region(view, row, node, call), error = function(e) NULL)
@@ -222,4 +239,11 @@ preview_positions_overlay <- function(panels, data, images, pp, call) {
     ticks = do.call(rbind, ticks),
     rects = if (length(rects) > 0) do.call(rbind, rects)
   )
+}
+
+# Round pixel positions from 0 across an image side of n pixels: about ten
+# grid lines.
+pixel_breaks <- function(n) {
+  b <- pretty(c(0, n), n = 10)
+  b[b >= 0 & b <= n]
 }

@@ -29,9 +29,12 @@ Imports:
     viridisLite,
     xml2
 Suggests:
+    clipr,
     dplyr,
+    miniUI,
     png,
     ragg,
+    shiny (>= 1.11.0),
     svglite,
     testthat (>= 3.0.0),
     tidylayouts,

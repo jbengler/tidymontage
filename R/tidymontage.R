@@ -1,13 +1,14 @@
 #' Start a montage
 #'
-#' `tidymontage()` turns a tibble of images into a montage. Like `tidyplot()`
-#' in tidyplots, it takes the mapping and the size; `add_*()` and `adjust_*()`
-#' verbs then add merges, crops, zooms, scale bars and more. Nothing is read
-#' from disk until the montage is printed or saved.
+#' `tidymontage()` turns montage data ([montage_data()]) into a montage. Like
+#' `tidyplot()` in tidyplots, it takes the mapping and the size; `add_*()` and
+#' `adjust_*()` verbs then add merges, crops, zooms, scale bars and more.
+#' Nothing is read from disk until the montage is printed or saved.
 #'
-#' The images tibble decides *which* images are shown: select planes with
-#' `filter()` and project z-stacks with `summarise(img = max(img))` before
-#' calling `tidymontage()`. Everything visual is decided by the montage.
+#' The data decides *which* images are shown and where crops, zooms and
+#' arrowheads are: select planes with `filter()` and project z-stacks with
+#' `summarise(img = max(img))`, and mark positions with [montage_gadget()].
+#' Everything visual is decided by the montage.
 #'
 #' Columns mapped to `x` and `y` (such as `condition`) arrange blocks of
 #' panels. Within each block, the layout arranges channels and views (see
@@ -15,8 +16,7 @@
 #' place them yourself. Merges and zooms added later become levels of
 #' `channel` and `view`. Each panel must show exactly one image.
 #'
-#' @param images A data frame of images, usually from [read_images()]. Must
-#'   contain the columns `filepath`, `channel` and `img`.
+#' @param data Data from [montage_data()].
 #' @param x,y Columns mapped to the columns (`x`) and rows (`y`) of the montage:
 #'   a bare name such as `condition`, or several with `c()` (the first one
 #'   varies slowest). In the grid layout, `channel` and `view` can be mapped
@@ -35,16 +35,18 @@
 #'
 #' @examples
 #' \dontrun{
-#' read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
-#'   dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko")) |>
-#'   tidymontage(x = condition)
+#' images <- read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
+#'   dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko"))
+#'
+#' cells <- montage_data(images)
+#' tidymontage(cells, x = condition)
 #' }
 #'
 #' @export
-tidymontage <- function(images, x = NULL, y = NULL, ..., layout = "grid", gap = NULL,
+tidymontage <- function(data, x = NULL, y = NULL, ..., layout = "grid", gap = NULL,
                         width = NULL, height = NULL, units = NULL) {
-  check_images(images)
-  images <- tibble::as_tibble(images)
+  check_montage_data(data)
+  images <- data$images
   x <- dims_from_quo(rlang::enquo(x), images, arg = "x")
   y <- dims_from_quo(rlang::enquo(y), images, arg = "y")
   check_xy(x, y)
@@ -61,11 +63,14 @@ tidymontage <- function(images, x = NULL, y = NULL, ..., layout = "grid", gap = 
       units
     )
   )
-  new_tidymontage(images = images, setup = setup)
+  new_tidymontage(images = images, setup = setup, data = data)
 }
 
-new_tidymontage <- function(images, setup = default_setup(), steps = list()) {
-  structure(list(images = images, setup = setup, steps = steps), class = "tidymontage")
+# `data` holds the marks (regions, arrows); its images are `images`.
+new_tidymontage <- function(images, setup = default_setup(), steps = list(),
+                            data = new_montage_data(images)) {
+  data$images <- NULL
+  structure(list(images = images, data = data, setup = setup, steps = steps), class = "tidymontage")
 }
 
 default_setup <- function() {

@@ -1,7 +1,7 @@
 # local_montage_images(): C1 = 0..79 (ctrl) and 100..179 (ko); C2 = 1000 + the same.
 
 test_that("preview_exposure() shows a min x max grid of one image", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   expect_message(p <- preview_exposure(m, "C1"), "the brightest of 2 images")
   panels <- get_panels(p)
   expect_equal(nrow(panels), 25)
@@ -19,7 +19,7 @@ test_that("preview_exposure() shows a min x max grid of one image", {
 })
 
 test_that("display ranges come from all images sharing the range", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   p <- suppressMessages(preview_exposure(m, "C1"))
   pool <- c(0:79, 100:179)
   current <- p$images[p$images$.outline, ]
@@ -35,7 +35,7 @@ test_that("display ranges come from all images sharing the range", {
 })
 
 test_that("the grid centres on the current exposure", {
-  m <- tidymontage(local_montage_images(), x = condition) |> adjust_exposure(min = "p5", max = "p99")
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |> adjust_exposure(min = "p5", max = "p99")
   p <- suppressMessages(preview_exposure(m, "C1"))
   expect_equal(levels(p$images$min_option), c("min p0.1", "min p1", "min p5", "min p10", "min p25"))
   expect_equal(levels(p$images$max_option), c("max p99.99", "max p99.9", "max p99", "max p98", "max p95"))
@@ -48,7 +48,7 @@ test_that("the grid centres on the current exposure", {
 })
 
 test_that("preview_exposure() renders with the channel colour and outlines the current option", {
-  m <- tidymontage(local_montage_images(), x = condition) |> adjust_colors(C1 = "black")
+  m <- tidymontage(montage_data(local_montage_images()), x = condition) |> adjust_colors(C1 = "black")
   p <- suppressMessages(preview_exposure(m, "C1", condition == "ctrl"))
   b <- montage_build(p, dpi = 72)
   expect_equal(unique(b$panels$.background), "white")
@@ -59,17 +59,18 @@ test_that("preview_exposure() renders with the channel colour and outlines the c
 })
 
 test_that("preview_exposure() explains what is wrong", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   expect_error(preview_exposure(m), "Choose a")
   expect_error(preview_exposure(m, "C9"), "one channel of the montage")
   expect_error(preview_exposure(m, "C1", condition == "none"), "pick 0")
 })
 
-test_that("preview_positions() shows one image per block with relative axes", {
-  m <- tidymontage(local_montage_images(), x = condition) |>
+test_that("preview_positions() shows one image per block with pixel axes", {
+  d <- test_data(crop = list(width = 0.6, height = 0.48), zooms = list(width = 0.2, height = 0.16))
+  m <- tidymontage(d, x = condition) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6, height = 0.48) |>
-    add_zoom(width = 0.2, height = 0.16)
+    add_crop() |>
+    add_zoom()
   p <- preview_positions(m)
   s <- montage_layout_space(p, call = NULL)
   expect_equal(s$panels$channel, c("merge", "merge"))
@@ -79,8 +80,9 @@ test_that("preview_positions() shows one image per block with relative axes", {
 
   pv <- s$preview
   expect_equal(sum(pv$ticks$y > max(s$panels$ymax)), 2 * 6) # x labels below
-  expect_equal(unique(pv$ticks$label), as.character(seq(0, 1, by = 0.2)))
-  expect_equal(nrow(pv$lines), 2 * 18) # 9 + 9 grid lines per image
+  # pixel coordinates: lines at every pixel, every other one labelled
+  expect_equal(unique(pv$ticks$label), as.character(seq(0, 10, by = 2)))
+  expect_equal(nrow(pv$lines), 2 * 16) # 9 + 7 grid lines per image
   expect_equal(pv$rects$label, rep(c("crop", "zoom"), 2))
   # the crop outline: 6 x 5 px around the image centre of a 10 x 8 px image
   first <- s$panels[1, ]
@@ -89,13 +91,13 @@ test_that("preview_positions() shows one image per block with relative axes", {
 })
 
 test_that("preview_positions() picks images and falls back to files", {
-  m <- tidymontage(local_montage_images(), x = condition)
+  m <- tidymontage(montage_data(local_montage_images()), x = condition)
   p <- preview_positions(m, condition == "ko")
   expect_equal(get_panels(p)$condition, "ko")
   expect_equal(get_panels(p)$channel, "C1")
 
   images <- local_montage_images()
-  p <- preview_positions(tidymontage(images, channel = "C2"), condition == "ctrl")
+  p <- preview_positions(tidymontage(montage_data(images), channel = "C2"), condition == "ctrl")
   expect_equal(get_panels(p)$file, "ctrl.tif")
   expect_error(preview_positions(m, condition == "none"), "no images")
 })
@@ -103,9 +105,9 @@ test_that("preview_positions() picks images and falls back to files", {
 test_that("previews render consistently", {
   skip_on_cran()
   skip_if_not_installed("vdiffr")
-  m <- tidymontage(local_montage_images(), x = condition) |>
+  m <- tidymontage(test_data(crop = list(width = 0.6, height = 0.48)), x = condition) |>
     add_merge(C1, C2) |>
-    add_crop(width = 0.6, height = 0.48)
+    add_crop()
   vdiffr::expect_doppelganger("preview exposure", drawing(suppressMessages(preview_exposure(m, "C1"))))
   vdiffr::expect_doppelganger("preview positions", drawing(preview_positions(m)))
 })

@@ -1,5 +1,24 @@
 # tidymontage (development version)
 
+* `lut()` gains `black = TRUE`, which fades a colormap in from black over the
+  lowest tenth of the display range, for a black background with viridis and
+  similar maps.
+
+* Breaking: positions of crops, zooms and arrowheads are now data.
+  `montage_data()` holds the images and these marks, `mark_crop()`,
+  `mark_zoom()` and `mark_arrows()` record them per image (centers in pixels,
+  counted from 0 as in Fiji, sizes in micrometres), and the new
+  `montage_gadget()` places them with the mouse and prints that code.
+  `tidymontage()` takes only `montage_data()`. `add_crop()`, `add_zoom()` and
+  `add_arrows()` show the marks by name; their `center`, `center_units` and
+  `at` arguments are gone, and `width`, `height` and `angle` override the
+  data for all images. The data holds one crop; every zoom lies within it,
+  and every region within its image: a region beyond the image is now an
+  error instead of being moved inside. Zooms follow the crop's angle unless
+  marked with `follow_crop = FALSE`. `preview_positions()` shows pixel
+  coordinates. dplyr's `filter()`, `mutate()`, `arrange()` and
+  `summarise()` work on the data's images and keep the marks.
+
 * A zoom that reaches beyond the crop is now an error instead of a warning
   (which left the zoom's box out in the affected images). It is checked for
   every image, also with `box = "none"` and for rotated crops and zooms.
