@@ -9,7 +9,7 @@ falls inside their region.
 ## Usage
 
 ``` r
-add_arrows(montage, at, size = 2, units = c("rel", "px"), color = NULL)
+add_arrows(montage, name = NULL, size = 2, color = NULL)
 ```
 
 ## Arguments
@@ -20,21 +20,14 @@ add_arrows(montage, at, size = 2, units = c("rel", "px"), color = NULL)
   [`tidymontage()`](https://jbengler.github.io/tidymontage/reference/tidymontage.md)
   object.
 
-- at:
+- name:
 
-  Positions of the arrow tips: a numeric vector `c(x, y)` for one
-  arrowhead on every image, or a data frame with columns `x` and `y` and
-  columns of the images tibble to match on, e.g. `condition` or
-  `filepath`. A data frame can have several rows per image; images
-  without a matching row get no arrowheads.
+  Name of the set of arrowheads in the data. `NULL` (the default) takes
+  the set of the data, if it has only one.
 
 - size:
 
   Length of an arrowhead in mm.
-
-- units:
-
-  Units of `at`: `"rel"` (relative, 0-1) or `"px"`.
 
 - color:
 
@@ -53,23 +46,14 @@ upper left at 45 degrees, and have the same size in every panel. By
 default they contrast with the panel: white on dark panels, black on
 light ones.
 
-Positions are given like the centers of
-[`add_crop()`](https://jbengler.github.io/tidymontage/reference/add_crop.md):
-relative to the full image by default (`0` = left or top edge, `1` =
-right or bottom edge), or with `units = "px"` as pixel coordinates of
-the full image, counted from 0 as in ImageJ / Fiji. Calling
-`add_arrows()` again adds more arrowheads.
+The positions come from the data
+([`mark_arrows()`](https://jbengler.github.io/tidymontage/reference/mark_arrows.md)),
+in sets by name. Calling `add_arrows()` again adds further sets.
 
 ## Examples
 
 ``` r
 if (FALSE) { # \dontrun{
-arrows <- tibble::tribble(
-  ~condition, ~x,   ~y,
-  "ctrl",     0.48, 0.42,
-  "ctrl",     0.55, 0.38,
-  "ko",       0.41, 0.50
-)
-montage |> add_arrows(arrows)
+tidymontage(cells) |> add_arrows("vesicles")
 } # }
 ```

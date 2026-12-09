@@ -8,6 +8,20 @@
   [`mean(`*`<tidymontage_img>`*`)`](https://jbengler.github.io/tidymontage/reference/img-projection.md)
   : Project images
 
+## Data and marks
+
+The images and where crops, zooms and arrowheads are on each of them.
+
+- [`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md)
+  : The data of a montage
+- [`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md)
+  : Mark positions in a gadget
+- [`mark_arrows()`](https://jbengler.github.io/tidymontage/reference/mark_arrows.md)
+  : Mark arrowheads on the images
+- [`mark_crop()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)
+  [`mark_zoom()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)
+  : Mark the crop and zooms on the images
+
 ## Create
 
 - [`tidymontage()`](https://jbengler.github.io/tidymontage/reference/tidymontage.md)
@@ -58,13 +72,12 @@ Adjust stuff.
 
 ## Preview
 
-Find the ballpark for exposure and positions, then fine-tune the
-arguments.
+Check exposure and positions.
 
 - [`preview_exposure()`](https://jbengler.github.io/tidymontage/reference/preview_exposure.md)
   : Preview exposure options
 - [`preview_positions()`](https://jbengler.github.io/tidymontage/reference/preview_positions.md)
-  : Preview positions for crops and zooms
+  : Preview positions of crops and zooms
 
 ## Save
 
@@ -82,5 +95,7 @@ arguments.
   : Panels of a montage
 - [`is_img()`](https://jbengler.github.io/tidymontage/reference/is_img.md)
   : Test if an object is an image vector
+- [`is_montage_data()`](https://jbengler.github.io/tidymontage/reference/is_montage_data.md)
+  : Test if an object is montage data
 - [`is_tidymontage()`](https://jbengler.github.io/tidymontage/reference/is_tidymontage.md)
   : Test if an object is a tidymontage

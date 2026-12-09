@@ -1,15 +1,17 @@
 # Start a montage
 
-`tidymontage()` turns a tibble of images into a montage. Like
-`tidyplot()` in tidyplots, it takes the mapping and the size; `add_*()`
-and `adjust_*()` verbs then add merges, crops, zooms, scale bars and
-more. Nothing is read from disk until the montage is printed or saved.
+`tidymontage()` turns montage data
+([`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md))
+into a montage. Like `tidyplot()` in tidyplots, it takes the mapping and
+the size; `add_*()` and `adjust_*()` verbs then add merges, crops,
+zooms, scale bars and more. Nothing is read from disk until the montage
+is printed or saved.
 
 ## Usage
 
 ``` r
 tidymontage(
-  images,
+  data,
   x = NULL,
   y = NULL,
   ...,
@@ -23,11 +25,10 @@ tidymontage(
 
 ## Arguments
 
-- images:
+- data:
 
-  A data frame of images, usually from
-  [`read_images()`](https://jbengler.github.io/tidymontage/reference/read_images.md).
-  Must contain the columns `filepath`, `channel` and `img`.
+  Data from
+  [`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md).
 
 - x, y:
 
@@ -68,10 +69,13 @@ A `tidymontage` object. Printing it draws the montage.
 
 ## Details
 
-The images tibble decides *which* images are shown: select planes with
+The data decides *which* images are shown and where crops, zooms and
+arrowheads are: select planes with
 [`filter()`](https://dplyr.tidyverse.org/reference/filter.html) and
-project z-stacks with `summarise(img = max(img))` before calling
-`tidymontage()`. Everything visual is decided by the montage.
+project z-stacks with `summarise(img = max(img))`, and mark positions
+with
+[`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md).
+Everything visual is decided by the montage.
 
 Columns mapped to `x` and `y` (such as `condition`) arrange blocks of
 panels. Within each block, the layout arranges channels and views (see
@@ -84,8 +88,10 @@ yourself. Merges and zooms added later become levels of `channel` and
 
 ``` r
 if (FALSE) { # \dontrun{
-read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
-  dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko")) |>
-  tidymontage(x = condition)
+images <- read_images(c("ctrl.ome.tif", "ko.ome.tif")) |>
+  dplyr::mutate(condition = ifelse(grepl("ctrl", filepath), "ctrl", "ko"))
+
+cells <- montage_data(images)
+tidymontage(cells, x = condition)
 } # }
 ```

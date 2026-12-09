@@ -2,6 +2,48 @@
 
 ## tidymontage (development version)
 
+- [`lut()`](https://jbengler.github.io/tidymontage/reference/lut.md)
+  gains `black = TRUE`, which fades a colormap in from black over the
+  lowest tenth of the display range, for a black background with viridis
+  and similar maps.
+
+- Breaking: positions of crops, zooms and arrowheads are now data.
+  [`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md)
+  holds the images and these marks,
+  [`mark_crop()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md),
+  [`mark_zoom()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)
+  and
+  [`mark_arrows()`](https://jbengler.github.io/tidymontage/reference/mark_arrows.md)
+  record them per image (centers in pixels, counted from 0 as in Fiji,
+  sizes in micrometres), and the new
+  [`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md)
+  places them with the mouse and prints that code.
+  [`tidymontage()`](https://jbengler.github.io/tidymontage/reference/tidymontage.md)
+  takes only
+  [`montage_data()`](https://jbengler.github.io/tidymontage/reference/montage_data.md).
+  [`add_crop()`](https://jbengler.github.io/tidymontage/reference/add_crop.md),
+  [`add_zoom()`](https://jbengler.github.io/tidymontage/reference/add_zoom.md)
+  and
+  [`add_arrows()`](https://jbengler.github.io/tidymontage/reference/add_arrows.md)
+  show the marks by name; their `center`, `center_units` and `at`
+  arguments are gone, and `width`, `height` and `angle` override the
+  data for all images. The data holds one crop; every zoom lies within
+  it, and every region within its image: a region beyond the image is
+  now an error instead of being moved inside. Zooms follow the crop’s
+  angle unless marked with `follow_crop = FALSE`.
+  [`preview_positions()`](https://jbengler.github.io/tidymontage/reference/preview_positions.md)
+  shows pixel coordinates. dplyr’s
+  [`filter()`](https://dplyr.tidyverse.org/reference/filter.html),
+  [`mutate()`](https://dplyr.tidyverse.org/reference/mutate.html),
+  [`arrange()`](https://dplyr.tidyverse.org/reference/arrange.html) and
+  [`summarise()`](https://dplyr.tidyverse.org/reference/summarise.html)
+  work on the data’s images and keep the marks.
+
+- A zoom that reaches beyond the crop is now an error instead of a
+  warning (which left the zoom’s box out in the affected images). It is
+  checked for every image, also with `box = "none"` and for rotated
+  crops and zooms.
+
 - `add_overlay()` is now
   [`add_overlap()`](https://jbengler.github.io/tidymontage/reference/add_overlap.md),
   which says what it shows: where channels overlap. Its default name,

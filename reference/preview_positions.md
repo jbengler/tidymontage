@@ -1,13 +1,14 @@
-# Preview positions for crops and zooms
+# Preview positions of crops and zooms
 
-Shows the full images with relative coordinates: axes from 0 to 1 below
-and to the right of each image, and faint grid lines in steps of 0.1.
-Read off the center of the region you want and use it in
-[`add_crop()`](https://jbengler.github.io/tidymontage/reference/add_crop.md)
-or
-[`add_zoom()`](https://jbengler.github.io/tidymontage/reference/add_zoom.md).
-If the montage has a crop or zoom already, its current region is
-outlined and labelled, which also shows its size.
+Shows the full images with pixel coordinates, as
+[`mark_crop()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)
+and
+[`mark_zoom()`](https://jbengler.github.io/tidymontage/reference/mark_crop.md)
+take them: axes below and to the right of each image and faint grid
+lines, counted from 0 at the top-left corner as in ImageJ / Fiji. The
+crop and zooms of the montage are outlined and labelled, which also
+shows their size. To move them, use
+[`montage_gadget()`](https://jbengler.github.io/tidymontage/reference/montage_gadget.md).
 
 ## Usage
 
@@ -36,9 +37,8 @@ A montage with the coordinates. Print it to see them.
 ## Details
 
 One image is shown per block of the montage (the columns mapped to `x`
-and `y`, e.g. one per condition), as positions are usually chosen per
-block. The merge is shown if the montage has one, otherwise the first
-channel.
+and `y`, e.g. one per condition). The merge is shown if the montage has
+one, otherwise the first channel.
 
 ## Examples
 

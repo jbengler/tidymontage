@@ -13,7 +13,7 @@ colour.
 ## Usage
 
 ``` r
-lut(colors, reverse = FALSE)
+lut(colors, reverse = FALSE, black = FALSE)
 ```
 
 ## Arguments
@@ -30,6 +30,13 @@ lut(colors, reverse = FALSE)
 - reverse:
 
   If `TRUE`, the map runs the other way round.
+
+- black:
+
+  If `TRUE`, the map starts at black: it fades in from black over the
+  lowest tenth of the display range, so background is black rather than,
+  for viridis, dark purple. The rest of the map is unchanged. Maps such
+  as magma and inferno start near black already.
 
 ## Value
 
@@ -58,6 +65,8 @@ lut("magma")
 #> <tidymontage_lut> lut("magma")
 lut("viridis", reverse = TRUE)
 #> <tidymontage_lut> lut("viridis", reverse = TRUE)
+lut("viridis", black = TRUE)
+#> <tidymontage_lut> lut("viridis", black = TRUE)
 lut(c("black", "darkred", "orange", "white"))
 #> <tidymontage_lut> lut(c("black", "darkred", "orange", "white"))
 
