@@ -30,6 +30,19 @@ test_that("adjust_size() sets the box, in any unit, with one side free", {
   expect_equal(grid_size(get_panels(adjust_size(m, NA, 2, units = "in")))[["height"]], 50.8)
 })
 
+test_that("a side that isn't given is free", {
+  m <- tidymontage(test_data(), x = condition)
+  # a wide grid: the width limits it
+  expect_equal(grid_size(get_panels(adjust_size(m, width = 200)))[["width"]], 200)
+  expect_equal(grid_size(get_panels(adjust_size(m, height = 200)))[["height"]], 200)
+  expect_equal(format(adjust_size(m, width = 200)$steps[[1]]), "adjust_size(width = 200, height = NA)")
+  # also in tidymontage()
+  m2 <- tidymontage(test_data(), x = channel, y = condition, height = 150)
+  expect_equal(grid_size(get_panels(m2))[["height"]], 150)
+  # neither: the 90 x 90 mm box
+  expect_true(all(grid_size(get_panels(m)) <= 90 + 1e-9))
+})
+
 test_that("adjust_size() validates and prints", {
   m <- tidymontage(montage_data(example_images()))
   expect_error(adjust_size(m, -1), "positive number")

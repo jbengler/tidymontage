@@ -34,8 +34,8 @@ too.}
 \code{\link[=tidymontage_options]{tidymontage_options()}}, or 1.}
 
 \item{width, height, units}{Size of the box the panel grid fits into, see
-\code{\link[=adjust_size]{adjust_size()}}. \code{NULL} (the default) uses \code{\link[=tidymontage_options]{tidymontage_options()}}, or
-90 x 90 mm.}
+\code{\link[=adjust_size]{adjust_size()}}: if only one side is given, the other is free; if
+neither, both come from \code{\link[=tidymontage_options]{tidymontage_options()}}, or 90 x 90 mm.}
 }
 \value{
 A \code{tidymontage} object. Printing it draws the montage.

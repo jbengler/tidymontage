@@ -248,11 +248,12 @@ gtable_size_mm <- function(gt) {
 #'   binned down to this resolution at the printed size.
 #' @param ... Passed to the graphics device.
 #'
-#' @returns The montage, invisibly.
+#' @returns The montage, visibly, so a pipe that ends in `save_montage()`
+#'   also draws it.
 #' @examples
 #' \dontrun{
 #' montage |> save_montage("figure.pdf")
-#' montage |> adjust_size(width = 180, height = NA) |> save_montage("figure.pdf")
+#' montage |> adjust_size(width = 180) |> save_montage("figure.pdf")
 #' }
 #' @export
 save_montage <- function(montage, filename, dpi = 300, ...) {
@@ -264,7 +265,7 @@ save_montage <- function(montage, filename, dpi = 300, ...) {
   grid::grid.newpage()
   grid::grid.draw(gt)
   cli::cli_inform("Saved {.file {filename}} ({round(size[['width']], 1)} x {round(size[['height']], 1)} mm).")
-  invisible(montage)
+  montage
 }
 
 # Open a Cairo device; FALSE if Cairo is missing or the device didn't open.

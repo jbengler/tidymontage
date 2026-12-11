@@ -9,8 +9,9 @@ adjust_size(montage, width = NULL, height = NULL, units = NULL)
 \arguments{
 \item{montage}{A \code{\link[=tidymontage]{tidymontage()}} object.}
 
-\item{width, height}{Size of the box the panel grid has to fit into. One of
-them can be \code{NA}. \code{NULL} uses \code{\link[=tidymontage_options]{tidymontage_options()}}, or 90 mm.}
+\item{width, height}{Size of the box the panel grid has to fit into. If only
+one is given, the other side is free (\code{NA}). If neither is given, both
+come from \code{\link[=tidymontage_options]{tidymontage_options()}}, or 90 mm.}
 
 \item{units}{Units of \code{width} and \code{height}: \code{"mm"}, \code{"cm"} or \code{"in"}.
 \code{NULL} uses \code{\link[=tidymontage_options]{tidymontage_options()}}, or \code{"mm"}.}
@@ -27,12 +28,12 @@ outside of it.
 \details{
 The panel grid is scaled to fit into a box of \code{width} x \code{height}, keeping
 the shape of the panels: depending on the layout, one side of the grid will
-be shorter than the box. Use \code{NA} for one of them to constrain only the
-other side. The default is a box of 90 x 90 mm; change it for all
+be shorter than the box. Give only one of them to set that side and let the
+other follow. With neither, the box is 90 x 90 mm; change it for all
 montages with \code{\link[=tidymontage_options]{tidymontage_options()}}.
 }
 \examples{
 \dontrun{
-montage |> adjust_size(width = 180, height = NA)
+montage |> adjust_size(width = 180)
 }
 }

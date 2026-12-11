@@ -28,8 +28,8 @@
 #' @param gap Gap between panels in mm. `NULL` (the default) uses
 #'   [tidymontage_options()], or 1.
 #' @param width,height,units Size of the box the panel grid fits into, see
-#'   [adjust_size()]. `NULL` (the default) uses [tidymontage_options()], or
-#'   90 x 90 mm.
+#'   [adjust_size()]: if only one side is given, the other is free; if
+#'   neither, both come from [tidymontage_options()], or 90 x 90 mm.
 #'
 #' @returns A `tidymontage` object. Printing it draws the montage.
 #'
@@ -58,10 +58,7 @@ tidymontage <- function(data, x = NULL, y = NULL, ..., layout = "grid", gap = NU
     levels = check_levels(quos_levels(rlang::enquos(...)), images),
     layout = as_layout(layout),
     gap = check_gap(gap %||% option_gap()),
-    size = size_spec(
-      width %||% option_size("width"), height %||% option_size("height"),
-      units
-    )
+    size = with(box_size(width, height), size_spec(width, height, units))
   )
   new_tidymontage(images = images, setup = setup, data = data)
 }

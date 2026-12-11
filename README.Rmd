@@ -708,7 +708,8 @@ fig |>
 
 Side panels can have another shape than the hero. With `stack = TRUE`, they
 are stacked: below the hero, each strip is as wide as the hero, for example
-a flat zoom of each channel under a big merge:
+a flat zoom of each channel under a big merge. `adjust_size()` sets one side
+of each montage here, and the other follows from the layout:
 
 ```{r}
 fig |>
@@ -717,7 +718,7 @@ fig |>
   add_crop() |>
   add_zoom("zoom", width = 4) |> 
   add_scale_bar() |> 
-  adjust_size(width = 160) |> 
+  adjust_size(width = 120) |> 
   adjust_colors(DAPI = "#F1CD36") |> 
   add_color_legend(position = "bottom")
 ```
@@ -729,7 +730,7 @@ fig |>
   add_crop() |>
   add_zoom("zoom", width = 4) |> 
   add_scale_bar() |> 
-  adjust_size(width = 160) |> 
+  adjust_size(height = 110) |> 
   adjust_colors(DAPI = "#F1CD36") |> 
   add_color_legend(position = "bottom")
 ```
@@ -741,7 +742,7 @@ fig |>
   add_crop() |>
   add_zoom("zoom", height = 3) |> 
   add_scale_bar() |> 
-  adjust_size(width = 160) |> 
+  adjust_size(width = 100) |> 
   adjust_colors(DAPI = "#F1CD36") |> 
   add_color_legend(position = "bottom")
 ```
@@ -815,14 +816,14 @@ get_panels(montage)
 Like plots in tidyplots, montages have a **fixed physical size**: by default,
 the panels and gaps (without headers) fit into a box of 90 x 90 mm, keeping
 the shape of the panels. Set the size in `tidymontage()` or later with
-`adjust_size()`; `NA` leaves one side free. `tidymontage_options()` changes
+`adjust_size()`; giving only one side lets the other follow. `tidymontage_options()` changes
 the default for all montages of a session; this README uses
 `tidymontage_options(width = 140, height = 140)`. Printing and saving use the
 same size, so the figure looks the same on screen and in the file:
 
 ```{r save, eval = FALSE}
 montage |>
-  adjust_size(width = 180, height = NA) |>
+  adjust_size(width = 180) |>
   save_montage("figure.pdf")
 #> Saved figure.pdf (180 x 40.2 mm).
 ```

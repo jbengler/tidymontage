@@ -39,7 +39,10 @@ test_that("save_montage() writes a file of the exact size", {
   m <- tidymontage(montage_data(images)) |>
     adjust_colors(C2 = "white") |> adjust_layout(x = condition, y = channel) |>
     adjust_size(width = 50.8 - strip_mm(7), height = NA)
-  expect_message(save_montage(m, path, dpi = 100), "Saved")
+  # returned visibly, so a pipe ending in save_montage() also draws it
+  expect_message(out <- withVisible(save_montage(m, path, dpi = 100)), "Saved")
+  expect_true(out$visible)
+  expect_identical(out$value, m)
   p <- png::readPNG(path)
   panel_w <- (50.8 - strip_mm(7) - 1) / 2
   height <- strip_mm(7) + 2 * panel_w * 0.8 + 1

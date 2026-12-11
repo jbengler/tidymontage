@@ -17,7 +17,8 @@ binned down to this resolution at the printed size.}
 \item{...}{Passed to the graphics device.}
 }
 \value{
-The montage, invisibly.
+The montage, visibly, so a pipe that ends in \code{save_montage()}
+also draws it.
 }
 \description{
 Renders the montage and saves it at its fixed physical size, set with
@@ -32,6 +33,6 @@ the svglite package.
 \examples{
 \dontrun{
 montage |> save_montage("figure.pdf")
-montage |> adjust_size(width = 180, height = NA) |> save_montage("figure.pdf")
+montage |> adjust_size(width = 180) |> save_montage("figure.pdf")
 }
 }

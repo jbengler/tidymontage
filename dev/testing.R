@@ -18,15 +18,28 @@ fig <- montage_data(images)
 # Data from montage_gadget(fig)
 fig <-
   montage_data(images) |>
-  mark_crop("crop", width = 24.8, height = 39.6, at = tibble::tribble(
+  mark_crop("crop", width = 48.4, at = tibble::tribble(
     ~file,                                                             ~x,   ~y, ~angle,
-    "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 802,  773,   -9.4,
-    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 709, 1044,      0
+    "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 931,  767,  -15.9,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 657, 1031,      0
   )) |>
-  mark_zoom("zoom", width = 10.3, at = tibble::tribble(
+  mark_zoom("zoom", width = 11.4, height = 15.2, at = tibble::tribble(
     ~file,                                                             ~x,  ~y,
-    "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 858, 643,
-    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 762, 872
+    "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 835, 626,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 490, 892
+  )) |>
+  mark_zoom("zoom 2", width = 12.8, height = 16.8, at = tibble::tribble(
+    ~file,                                                              ~x,   ~y, ~angle,
+    "Cos7_eGFP-hL6-I56A_HA-hBCL-xL_63x_2019_12_20__12_23_13.ome.tif", 1067,  917,    4.5,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif",  828, 1088,     NA
+  )) |>
+  mark_arrows("arrows", at = tibble::tribble(
+    ~file,                                                             ~x,   ~y,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 490,  851,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 470, 1195,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 860, 1158,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 754,  818,
+    "Cos7_eGFP-hL6-L59A_HA-hBCL-xL_63x_2019_12_20__12_29_05.ome.tif", 715, 1076
   ))
 
 montage_gadget(fig)
@@ -35,8 +48,10 @@ montage_gadget(fig)
 fig |>
   tidymontage(x = mutant) |>
   add_crop() |>
-  add_zoom() |>
+  add_zoom("zoom") |>
+  add_zoom("zoom 2") |>
   add_merge(Cy3, "Alexa Fluor 488") |>
+  add_arrows() |>
   add_scale_bar()
 
 fig |>

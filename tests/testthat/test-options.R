@@ -12,11 +12,14 @@ test_that("tidymontage_options() sets the defaults of new montages", {
   # the recipe shows the size
   expect_match(format(m)[2], "width = 140, height = 120")
 
-  # arguments win; adjust_size() falls back to the options too
+  # arguments win, and a side that isn't given is then free
   expect_equal(tidymontage(montage_data(images), width = 50)$setup$size$width, 50)
-  expect_equal(tidymontage(montage_data(images), width = 50)$setup$size$height, 120)
+  expect_true(is.na(tidymontage(montage_data(images), width = 50)$setup$size$height))
   s <- adjust_size(m, width = 60)$steps[[1]]$params
-  expect_equal(c(s$width, s$height), c(60, 120))
+  expect_equal(c(s$width, s$height), c(60, NA))
+  # with neither, adjust_size() falls back to the options too
+  s <- adjust_size(m)$steps[[1]]$params
+  expect_equal(c(s$width, s$height), c(140, 120))
 
   # units apply to the option values
   tidymontage_options(width = 10, height = NA, units = "cm")
