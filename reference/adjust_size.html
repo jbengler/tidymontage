@@ -64,8 +64,9 @@ outside of it.</p>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
-<dd><p>Size of the box the panel grid has to fit into. One of
-them can be <code>NA</code>. <code>NULL</code> uses <code><a href="tidymontage_options.html">tidymontage_options()</a></code>, or 90 mm.</p></dd>
+<dd><p>Size of the box the panel grid has to fit into. If only
+one is given, the other side is free (<code>NA</code>). If neither is given, both
+come from <code><a href="tidymontage_options.html">tidymontage_options()</a></code>, or 90 mm.</p></dd>
 
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
@@ -81,15 +82,15 @@ them can be <code>NA</code>. <code>NULL</code> uses <code><a href="tidymontage_o
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The panel grid is scaled to fit into a box of <code>width</code> x <code>height</code>, keeping
 the shape of the panels: depending on the layout, one side of the grid will
-be shorter than the box. Use <code>NA</code> for one of them to constrain only the
-other side. The default is a box of 90 x 90 mm; change it for all
+be shorter than the box. Give only one of them to set that side and let the
+other follow. With neither, the box is 90 x 90 mm; change it for all
 montages with <code><a href="tidymontage_options.html">tidymontage_options()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">montage</span> <span class="op">|&gt;</span> <span class="fu">adjust_size</span><span class="op">(</span>width <span class="op">=</span> <span class="fl">180</span>, height <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">montage</span> <span class="op">|&gt;</span> <span class="fu">adjust_size</span><span class="op">(</span>width <span class="op">=</span> <span class="fl">180</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

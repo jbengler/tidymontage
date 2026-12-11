@@ -2,6 +2,17 @@
 
 ## tidymontage (development version)
 
+- [`save_montage()`](https://jbengler.github.io/tidymontage/reference/save_montage.md)
+  returns the montage visibly, so a pipe that ends in it saves and draws
+  the montage, as in tidyplots.
+
+- [`adjust_size()`](https://jbengler.github.io/tidymontage/reference/adjust_size.md)
+  and
+  [`tidymontage()`](https://jbengler.github.io/tidymontage/reference/tidymontage.md):
+  a side that isn’t given is now free, so `adjust_size(width = 200)`
+  sets the width. Before, the other side came from the 90 mm default,
+  and often limited the grid instead.
+
 - [`lut()`](https://jbengler.github.io/tidymontage/reference/lut.md)
   gains `black = TRUE`, which fades a colormap in from black over the
   lowest tenth of the display range, for a black background with viridis

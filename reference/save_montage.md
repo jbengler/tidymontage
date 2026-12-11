@@ -39,13 +39,14 @@ save_montage(montage, filename, dpi = 300, ...)
 
 ## Value
 
-The montage, invisibly.
+The montage, visibly, so a pipe that ends in `save_montage()` also draws
+it.
 
 ## Examples
 
 ``` r
 if (FALSE) { # \dontrun{
 montage |> save_montage("figure.pdf")
-montage |> adjust_size(width = 180, height = NA) |> save_montage("figure.pdf")
+montage |> adjust_size(width = 180) |> save_montage("figure.pdf")
 } # }
 ```

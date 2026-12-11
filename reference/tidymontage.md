@@ -58,8 +58,9 @@ tidymontage(
 - width, height, units:
 
   Size of the box the panel grid fits into, see
-  [`adjust_size()`](https://jbengler.github.io/tidymontage/reference/adjust_size.md).
-  `NULL` (the default) uses
+  [`adjust_size()`](https://jbengler.github.io/tidymontage/reference/adjust_size.md):
+  if only one side is given, the other is free; if neither, both come
+  from
   [`tidymontage_options()`](https://jbengler.github.io/tidymontage/reference/tidymontage_options.md),
   or 90 x 90 mm.
 
