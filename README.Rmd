@@ -33,7 +33,7 @@ knitr::opts_chunk$set(render = function(x, ...) {
 })
 ```
 
-# tidymontage
+# tidymontage <a href="https://jbengler.github.io/tidymontage/"><img src="man/figures/logo.svg" align="right" height="139" alt="tidymontage website" /></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/jbengler/tidymontage/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jbengler/tidymontage/actions/workflows/R-CMD-check.yaml)
